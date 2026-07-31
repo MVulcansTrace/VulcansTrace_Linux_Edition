@@ -177,7 +177,7 @@ public sealed class IncidentStoryFormatter
             FindingCategories.FlagAnomaly => "anomalies were observed",
             FindingCategories.MacSpoofing => "was detected",
             FindingCategories.InterfaceHopping => "was detected",
-            FindingCategories.UnusualPacketSize => "packets were observed",
+            FindingCategories.UnusualPacketSize => "were observed",
             FindingCategories.KernelModule => "load was detected",
             FindingCategories.UserAccount => "anomalies were observed",
             FindingCategories.FilesystemAudit => "anomalies were detected",

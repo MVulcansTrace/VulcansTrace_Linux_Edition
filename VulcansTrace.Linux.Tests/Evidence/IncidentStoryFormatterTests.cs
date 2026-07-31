@@ -343,7 +343,7 @@ public class IncidentStoryFormatterTests
     [InlineData(FindingCategories.FlagAnomaly, "anomalies were observed")]
     [InlineData(FindingCategories.MacSpoofing, "was detected")]
     [InlineData(FindingCategories.InterfaceHopping, "was detected")]
-    [InlineData(FindingCategories.UnusualPacketSize, "packets were observed")]
+    [InlineData(FindingCategories.UnusualPacketSize, "were observed")]
     [InlineData(FindingCategories.KernelModule, "load was detected")]
     [InlineData(FindingCategories.UserAccount, "anomalies were observed")]
     [InlineData(FindingCategories.FilesystemAudit, "anomalies were detected")]

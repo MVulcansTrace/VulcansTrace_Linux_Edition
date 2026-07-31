@@ -323,7 +323,7 @@ public class TimelineViewModel : ViewModelBase
 
         MinTime = allTimes.Min();
         MaxTime = allTimes.Max();
-        TimeRangeLabel = $"Time range: {MinTime:O} – {MaxTime:O}";
+        TimeRangeLabel = FormatTimeRange(MinTime.Value, MaxTime.Value);
         (AxisMinTime, AxisMaxTime) = ComputeAxisWindow(MinTime.Value, MaxTime.Value);
 
         // Build row labels based on grouping mode
@@ -571,6 +571,21 @@ public class TimelineViewModel : ViewModelBase
 
         var halfWindow = TimeSpan.FromTicks(SingleInstantWindow.Ticks / 2);
         return (min - halfWindow, max + (SingleInstantWindow - halfWindow));
+    }
+
+    /// <summary>
+    /// Formats a time range for human display: time-only when both endpoints
+    /// fall on the same calendar day, date+time when they span multiple days.
+    /// </summary>
+    private static string FormatTimeRange(DateTime min, DateTime max)
+    {
+        var sameDay = min.Date == max.Date;
+        if (sameDay)
+        {
+            return $"Time range: {min:HH:mm} – {max:HH:mm}";
+        }
+
+        return $"Time range: {min:MMM d HH:mm} – {max:MMM d HH:mm}";
     }
 
     private static double Clamp01(double value)
