@@ -47,7 +47,10 @@ public sealed class WarningInterpreter
         // Permission denied on filesystem paths or scanner summaries
         if (text.Contains("permission denied", StringComparison.OrdinalIgnoreCase) ||
             text.Contains("permission-limited", StringComparison.OrdinalIgnoreCase) ||
-            text.Contains("operation not permitted", StringComparison.OrdinalIgnoreCase))
+            text.Contains("operation not permitted", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("access to the path", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains("access is denied", StringComparison.OrdinalIgnoreCase) ||
+            text.Contains(" is denied", StringComparison.OrdinalIgnoreCase))
         {
             var path = ExtractPath(text);
             return (WarningCategory.PermissionDenied, text, null, path);
