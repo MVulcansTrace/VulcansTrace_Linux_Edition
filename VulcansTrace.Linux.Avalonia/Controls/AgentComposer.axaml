@@ -72,14 +72,22 @@
                      consuming a permanent inspector section. -->
                 <Button Grid.Column="1"
                         Theme="{StaticResource VtGhostButton}"
-                        Content="Checks"
                         VerticalAlignment="Center"
                         Padding="8"
                         ToolTip.Tip="Run a focused check"
                         AutomationProperties.AutomationId="AgentFocusedChecksButton"
-                        AutomationProperties.Name="Run a focused security check">
+                        AutomationProperties.Name="Checks — run a focused security check">
+                    <!-- Phase 8 / L2 — the Checks button opens a flyout; surface a
+                         chevron so the launcher affordance is visible, not plain text. -->
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Text="Checks" VerticalAlignment="Center"/>
+                        <i:Icon Value="mdi-chevron-down" FontSize="{StaticResource VtFontSizeSm}" VerticalAlignment="Center" Foreground="{StaticResource VtTextSecondaryBrush}"/>
+                    </StackPanel>
                     <Button.Flyout>
-                        <MenuFlyout>
+                        <!-- Phase 8 / L3 — the composer is docked at the bottom of
+                             the window; the default (Bottom) placement clips the
+                             flyout against the window edge. Open upward instead. -->
+                        <MenuFlyout Placement="Top">
                             <MenuItem Header="Firewall" Command="{Binding Agent.FirewallCommand}"
                                       AutomationProperties.AutomationId="FocusedCheckFirewall"
                                       AutomationProperties.Name="Run firewall check"/>
@@ -132,7 +140,7 @@
                         VerticalAlignment="Center"
                         Padding="10,8"
                         AutomationProperties.AutomationId="AgentCommandHelpButton"
-                        AutomationProperties.Name="Command help"
+                        AutomationProperties.Name="Commands — command help"
                         ToolTip.Tip="Show all Agent commands (Ctrl+K)"/>
 
                 <!-- Run button -->

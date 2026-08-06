@@ -31,7 +31,8 @@
                     Margin="16,0,0,0"
                     MinWidth="100"
                     Theme="{StaticResource VtPrimaryButton}"
-                    AutomationProperties.AutomationId="EditRulePolicyButton"/>
+                    AutomationProperties.AutomationId="EditRulePolicyButton"
+                    AutomationProperties.Name="Edit Policy"/>
             <TextBlock Text="{Binding PolicyStatusMessage}"
                        IsVisible="{Binding HasPolicyStatusMessage}"
                        VerticalAlignment="Center"

@@ -1209,7 +1209,8 @@ public sealed class AgentViewModel : ViewModelBase, IDisposable
             t => PrivilegeWarningText = t,
             ExecuteSuggestionAsync,
             RefreshHasNoVisibleMessages,
-            pinnedMessageStore: _pinnedMessageStore);
+            pinnedMessageStore: _pinnedMessageStore,
+            setCategoryFilter: v => SelectedChatCategoryFilter = v);
         _operationRunner = new AgentOperationRunner(
             value => IsBusy = value,
             ClearPrivilegeWarning,
@@ -1340,7 +1341,7 @@ public sealed class AgentViewModel : ViewModelBase, IDisposable
             _ =>
             {
                 SelectedChatSeverityFilter = ChatSeverityFilters[0];
-                SelectedChatCategoryFilter = null;
+                SelectedChatCategoryFilter = ChatFilterConstants.AllCategoriesFilter;
             },
             _ => ActiveChatFilterChips.Count > 0);
 
@@ -1512,7 +1513,7 @@ public sealed class AgentViewModel : ViewModelBase, IDisposable
         CancelActiveStreamers();
         Messages.Clear();
         SelectedChatSeverityFilter = ChatSeverityFilters[0];
-        SelectedChatCategoryFilter = null;
+        SelectedChatCategoryFilter = ChatFilterConstants.AllCategoriesFilter;
         ClearChatSearch();
         AddAgentMessage(WelcomeMessage, false);
         HasOnlyWelcomeMessage = true;

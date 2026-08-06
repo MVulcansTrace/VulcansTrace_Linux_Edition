@@ -67,6 +67,21 @@
         <!-- Diff sections -->
         <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="12">
+                <!-- Phase 8 / D7 — always-visible empty-state peer. When the two
+                     compared audits are identical every section Border below is
+                     IsVisible=False (gated on its count); this named control keeps
+                     the scroll area from being a blank, peer-less region. -->
+                <Border Background="{StaticResource VtBackground900Brush}"
+                        BorderBrush="{StaticResource VtBorderDefaultBrush}"
+                        BorderThickness="1" CornerRadius="{StaticResource VtRadiusLg}" Padding="14"
+                        IsVisible="{Binding HasNoChanges}"
+                        AutomationProperties.AutomationId="AuditDiffEmptyState"
+                        AutomationProperties.Name="No audit differences">
+                    <TextBlock Text="The two audits have no differences."
+                               FontSize="{StaticResource VtFontSizeMd}"
+                               Foreground="{StaticResource VtTextSecondaryBrush}"
+                               HorizontalAlignment="Center"/>
+                </Border>
                 <!-- New findings -->
                 <Border Background="{StaticResource VtBackground900Brush}" BorderBrush="{StaticResource VtSuccessBrush}" BorderThickness="1" CornerRadius="{StaticResource VtRadiusLg}" Padding="10"
                         IsVisible="{Binding NewCount, Converter={StaticResource IntToBoolConverter}}">

@@ -81,6 +81,15 @@ public sealed class AuditDiffViewModel : ViewModelBase
     }
 
     /// <summary>
+    /// True when the two audits have no diff items in any bucket. Backs the
+    /// always-visible empty-state peer so the dialog is not a blank scroll area
+    /// when the compared audits are identical (Phase 8 / D7).
+    /// </summary>
+    public bool HasNoChanges =>
+        NewCount == 0 && ResolvedCount == 0 && WorsenedCount == 0
+        && ImprovedCount == 0 && ConfidenceChangedCount == 0;
+
+    /// <summary>
     /// Loads an <see cref="AuditDiff"/> into the view model.
     /// </summary>
     /// <param name="diff">The diff to display.</param>
@@ -105,5 +114,6 @@ public sealed class AuditDiffViewModel : ViewModelBase
         WorsenedCount = diff.WorsenedFindings.Count;
         ImprovedCount = diff.ImprovedFindings.Count;
         ConfidenceChangedCount = diff.ConfidenceChangedFindings.Count;
+        OnPropertyChanged(nameof(HasNoChanges));
     }
 }

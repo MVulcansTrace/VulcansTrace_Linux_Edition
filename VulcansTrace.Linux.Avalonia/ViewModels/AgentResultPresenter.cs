@@ -32,6 +32,7 @@ internal sealed class AgentResultPresenter
     private readonly IPinnedMessageStore? _pinnedMessageStore;
 
     private readonly Action _onFiltersApplied;
+    private readonly Action<string?>? _setCategoryFilter;
     private string? _searchQuery;
 
     // ObservableCollection events fire synchronously on the mutating thread, and all
@@ -52,7 +53,8 @@ internal sealed class AgentResultPresenter
         WarningInterpreter? warningInterpreter = null,
         IntentSummaryBuilder? intentSummaryBuilder = null,
         IChatFilter? chatFilter = null,
-        IPinnedMessageStore? pinnedMessageStore = null)
+        IPinnedMessageStore? pinnedMessageStore = null,
+        Action<string?>? setCategoryFilter = null)
     {
         _messages = messages ?? throw new ArgumentNullException(nameof(messages));
         _categoryFilters = categoryFilters ?? throw new ArgumentNullException(nameof(categoryFilters));
@@ -62,6 +64,7 @@ internal sealed class AgentResultPresenter
         _setPrivilegeWarningText = setPrivilegeWarningText ?? throw new ArgumentNullException(nameof(setPrivilegeWarningText));
         _executeSuggestion = executeSuggestion ?? throw new ArgumentNullException(nameof(executeSuggestion));
         _onFiltersApplied = onFiltersApplied ?? (() => { });
+        _setCategoryFilter = setCategoryFilter;
         _warningInterpreter = warningInterpreter ?? new WarningInterpreter();
         _intentSummaryBuilder = intentSummaryBuilder ?? new IntentSummaryBuilder();
         _chatFilter = chatFilter ?? new DefaultChatFilter();
@@ -187,6 +190,10 @@ internal sealed class AgentResultPresenter
                         {
                             _categoryFilters.Add(cat);
                         }
+                        // Phase 8 / L4 — re-select "All categories" so the ComboBox
+                        // shows a value instead of going blank (the list was rebuilt
+                        // while the old selection no longer matched any entry).
+                        _setCategoryFilter?.Invoke(ChatFilterConstants.AllCategoriesFilter);
 
                         var grouped = result.AgentFindings
                             .GroupBy(f => f.Category)
