@@ -22,6 +22,7 @@ using VulcansTrace.Linux.Agent.Scanners;
 using VulcansTrace.Linux.Agent.Sessions;
 using VulcansTrace.Linux.Agent.Findings;
 using VulcansTrace.Linux.Agent.Messages;
+using VulcansTrace.Linux.Avalonia.Services;
 using VulcansTrace.Linux.Core;
 using VulcansTrace.Linux.Core.Live;
 using VulcansTrace.Linux.Core.Parsing;
@@ -33,7 +34,6 @@ using VulcansTrace.Linux.Engine.Live;
 using VulcansTrace.Linux.Evidence;
 using VulcansTrace.Linux.Evidence.Formatters;
 using VulcansTrace.Linux.Avalonia.Models;
-using VulcansTrace.Linux.Avalonia.Services;
 
 namespace VulcansTrace.Linux.Avalonia.ViewModels;
 
@@ -717,6 +717,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
         // Initialize child ViewModels
         Findings = new FindingsViewModel(_pinnedFindingStore);
+        TestFindingsSeeder.EnsureSeeded(Findings);
         Timeline = new TimelineViewModel();
         IncidentStory = new IncidentStoryViewModel();
         Evidence = new EvidenceViewModel(evidenceBuilder, dialogService, analystActionLogger: _analystActionLogger);
