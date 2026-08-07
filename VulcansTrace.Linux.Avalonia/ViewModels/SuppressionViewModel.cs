@@ -189,6 +189,7 @@ public sealed class SuppressionViewModel : ViewModelBase
             ReviewFilters.Add(filter);
         }
 
+        Refresh();
         Entries.CollectionChanged += (_, _) => OnPropertyChanged(nameof(IsEmpty));
     }
 

@@ -290,6 +290,42 @@ public class SuppressionViewModelTests
         Assert.False(store.IsSuppressed("FW-001", "INPUT", "other"));
     }
 
+    [AvaloniaFact]
+    public void Constructor_PopulatesReviewQueueFromStoreWithoutExplicitRefresh()
+    {
+        // Phase 10 fix: the constructor must call Refresh() so the review
+        // queue (and Entries) are populated on first launch when the store
+        // already has data — mirrors ThreatIntelViewModel's constructor.
+        var now = DateTime.UtcNow;
+        var store = new InMemorySuppressionStore();
+        store.Add(new SuppressionEntry
+        {
+            RuleId = "PG-SUP-001",
+            Target = "22/tcp",
+            CreatedAt = now.AddDays(-10),
+            ExpiresAt = null // permanent → surfaces in the review queue
+        });
+
+        var vm = new SuppressionViewModel(store, new TestDialogService());
+
+        Assert.Single(vm.Entries);
+        Assert.Single(vm.ReviewQueueItems);
+        Assert.True(vm.HasReviewItems);
+        Assert.Equal(ReviewFilter.Permanent, vm.ReviewQueueItems[0].Category);
+        Assert.Equal("PG-SUP-001", vm.ReviewQueueItems[0].Entry.RuleId);
+    }
+
+    [AvaloniaFact]
+    public void Constructor_EmptyStore_LeavesCollectionsEmpty()
+    {
+        var vm = new SuppressionViewModel(new InMemorySuppressionStore(), new TestDialogService());
+
+        Assert.Empty(vm.Entries);
+        Assert.Empty(vm.ReviewQueueItems);
+        Assert.False(vm.HasReviewItems);
+        Assert.True(vm.IsEmpty);
+    }
+
     private sealed class TestDialogService : IDialogService
     {
         public int? SelectionResult { get; set; }

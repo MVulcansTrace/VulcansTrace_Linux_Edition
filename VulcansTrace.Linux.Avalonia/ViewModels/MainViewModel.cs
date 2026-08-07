@@ -756,6 +756,7 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         RuleCoverage = new RuleCoverageViewModel();
         ComplianceScorecard = new ComplianceScorecardViewModel();
         RiskScorecard = new RiskScorecardViewModel();
+        TestPolicyGridSeeder.EnsureSeeded(RuleCoverage, ComplianceScorecard, RiskScorecard);
         // Hoist a single shared store so the scheduler and the settings tab observe the same
         // settings; two independent `?? new InMemoryNotificationSettingsStore()` would diverge.
         var notificationSettings = notificationSettingsStore ?? new InMemoryNotificationSettingsStore();
