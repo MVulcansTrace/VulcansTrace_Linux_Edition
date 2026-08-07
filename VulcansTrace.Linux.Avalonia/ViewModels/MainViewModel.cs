@@ -1863,8 +1863,18 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         }
 
         SummaryText = $"Verifying {selected.RuleId}…";
-        SelectedNavigationItem = NavigationItems[0]; // Agent tab
+        // Invoke the agent verify BEFORE navigating to the Agent tab.
+        // VerifySelectedAsync reads the finding via GetSelectedFinding()
+        // (SelectedFindingProvider → Findings.SelectedItem); navigating away
+        // unloads the Findings view and clears that selection, so the verify
+        // must read it first. The sync prefix of VerifySelectedAsync
+        // (GetSelectedFinding + AddUserMessage) runs before its first await,
+        // so the finding is captured here while Findings.SelectedItem is set.
+        // (Phase 11 / Task #4: without this, the Findings-grid Verify button
+        // posted the agent's null-selection reply "Select a finding with a
+        // rule ID…" instead of "Verify {RuleId}".)
         Agent.VerifySelectedCommand.Execute(null);
+        SelectedNavigationItem = NavigationItems[0]; // Agent tab
 
         await Agent.VerifySelectedCommand.ExecutionTask;
         SummaryText = Agent.LastOperationSucceeded
