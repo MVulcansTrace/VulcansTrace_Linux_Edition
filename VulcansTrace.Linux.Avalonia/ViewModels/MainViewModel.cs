@@ -1832,8 +1832,17 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         }
 
         SummaryText = $"Investigating {selected.Category}…";
-        SelectedNavigationItem = NavigationItems[0]; // Agent tab
+        // Invoke the agent explain BEFORE navigating to the Agent tab —
+        // mirrors the Phase 11 Verify fix (VerifyFindingAsync below).
+        // ExplainSelectedAsync reads the finding via GetSelectedFinding()
+        // (SelectedFindingProvider → Findings.SelectedItem); navigating
+        // away unloads the Findings view and clears that selection, so the
+        // explain must read it first. Without this swap, the explain takes
+        // its null-selection branch and posts "No finding is selected…"
+        // instead of the user message "Explain selected".
+        // (Phase 12 / Task #1.)
         Agent.ExplainSelectedCommand.Execute(null);
+        SelectedNavigationItem = NavigationItems[0]; // Agent tab
 
         // Wait for the agent operation to complete.
         await Agent.ExplainSelectedCommand.ExecutionTask;
