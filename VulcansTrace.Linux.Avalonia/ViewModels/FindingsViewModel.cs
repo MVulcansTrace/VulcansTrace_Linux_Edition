@@ -27,6 +27,8 @@ public sealed class FindingsViewModel : ViewModelBase
     private int _pinnedCount;
     private string _pinStatusMessage = "";
     private bool _showPinnedOnly;
+    private bool _isDiscardConfirmOpen;
+    private string _discardConfirmMessage = "";
     private bool _hasWarnings;
     private bool _hasParseErrors;
     private bool _warningsCardDismissed;
@@ -149,6 +151,28 @@ public sealed class FindingsViewModel : ViewModelBase
 
     /// <summary>Gets whether the pinned-finding status message should be shown.</summary>
     public bool HasPinStatusMessage => !string.IsNullOrWhiteSpace(PinStatusMessage);
+    /// <summary>Gets whether the discard-result-set confirmation page is open.</summary>
+    public bool IsDiscardConfirmOpen
+    {
+        get => _isDiscardConfirmOpen;
+        private set => SetField(ref _isDiscardConfirmOpen, value);
+    }
+
+    /// <summary>Gets the confirmation message shown on the discard-result-set page.</summary>
+    public string DiscardConfirmMessage
+    {
+        get => _discardConfirmMessage;
+        private set => SetField(ref _discardConfirmMessage, value);
+    }
+
+    /// <summary>Gets the command that opens the discard-result-set confirmation page.</summary>
+    public RelayCommand DiscardResultSetCommand { get; }
+
+    /// <summary>Gets the command that closes the discard confirmation without changes.</summary>
+    public RelayCommand KeepResultSetCommand { get; }
+
+    /// <summary>Gets the command that discards the loaded result set after confirmation.</summary>
+    public RelayCommand ConfirmDiscardCommand { get; }
 
     /// <summary>Gets or sets the command invoked by the empty-state action button.</summary>
     public ICommand? EmptyStateActionCommand { get; set; }
@@ -444,6 +468,9 @@ public sealed class FindingsViewModel : ViewModelBase
 
         DismissWarningsCardCommand = new RelayCommand(_ => WarningsCardDismissed = true);
         DismissParseErrorsCardCommand = new RelayCommand(_ => ParseErrorsCardDismissed = true);
+        DiscardResultSetCommand = new RelayCommand(_ => OpenDiscardConfirm());
+        KeepResultSetCommand = new RelayCommand(_ => IsDiscardConfirmOpen = false);
+        ConfirmDiscardCommand = new RelayCommand(_ => ConfirmDiscard());
 
         RefreshPinnedCount();
         RefreshPinStatusMessage();
@@ -466,6 +493,27 @@ public sealed class FindingsViewModel : ViewModelBase
         {
             PinItem(item);
         }
+    }
+    /// <summary>
+    /// Opens the inline confirmation page for discarding the loaded result set.
+    /// The findings workspace is hidden while the page is open so the
+    /// destructive action cannot be re-triggered behind it.
+    /// </summary>
+    private void OpenDiscardConfirm()
+    {
+        var count = Items.Count;
+        DiscardConfirmMessage =
+            $"This discards all {count} finding{(count == 1 ? "" : "s")} from the current result set. Re-run the analysis to load them again.";
+        IsDiscardConfirmOpen = true;
+    }
+
+    /// <summary>
+    /// Discards the loaded result set after confirmation and returns to the findings view.
+    /// </summary>
+    private void ConfirmDiscard()
+    {
+        Clear();
+        IsDiscardConfirmOpen = false;
     }
 
     /// <summary>

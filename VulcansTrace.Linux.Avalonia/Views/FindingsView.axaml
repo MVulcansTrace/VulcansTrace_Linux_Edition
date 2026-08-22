@@ -13,381 +13,448 @@
     </Design.DataContext>
 
     <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-
-        <!-- Banner cards (UI v2 Phase 2): warnings / parse errors for the current
-             result set. Dismissible per result set; KPI click-through re-reveals them. -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,8">
-            <Border Theme="{StaticResource VtCard}"
-                    Background="{StaticResource VtSeverityMediumBgBrush}"
-                    BorderBrush="{StaticResource VtSeverityMediumBrush}"
-                    Padding="8"
-                    Margin="0,0,0,8"
-                    IsVisible="{Binding ShowWarningsCard}"
-                    AutomationProperties.AutomationId="FindingsWarningsCard"
-                    AutomationProperties.Name="Analysis warnings card">
-                <StackPanel Spacing="4">
-                    <StackPanel.Styles>
-                        <Style Selector="ToggleButton:checked Path#FindingsWarningsChevron">
-                            <Setter Property="RenderTransform">
-                                <RotateTransform Angle="180"/>
-                            </Setter>
-                        </Style>
-                    </StackPanel.Styles>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <ToggleButton x:Name="WarningsCardToggle"
-                                      Grid.Column="0"
-                                      AutomationProperties.AutomationId="FindingsWarningsCardToggle"
-                                      AutomationProperties.Name="Toggle warnings list"
-                                      IsChecked="False"
-                                      Background="Transparent"
-                                      BorderThickness="0"
-                                      Padding="0"
-                                      HorizontalAlignment="Stretch">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="Warnings detected during analysis:" FontWeight="Bold" Foreground="{StaticResource VtSeverityMediumBrush}" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{Binding WarningCount, StringFormat='({0})'}" Foreground="{StaticResource VtSeverityMediumBrush}" VerticalAlignment="Center"/>
-                                </StackPanel>
-                                <Path Grid.Column="1"
-                                      Name="FindingsWarningsChevron"
-                                      Data="M 0 0 L 8 8 L 16 0"
-                                      Stroke="{StaticResource VtSeverityMediumBrush}"
-                                      StrokeThickness="2"
-                                      VerticalAlignment="Center"
-                                      RenderTransformOrigin="0.5,0.5">
-                                    <Path.RenderTransform>
-                                        <RotateTransform Angle="0"/>
-                                    </Path.RenderTransform>
-                                </Path>
-                            </Grid>
-                        </ToggleButton>
-                        <Button Grid.Column="1"
-                                Theme="{StaticResource VtGhostButton}"
-                                Padding="6,2"
-                                Margin="8,0,0,0"
-                                VerticalAlignment="Center"
-                                ToolTip.Tip="Dismiss"
-                                Command="{Binding DismissWarningsCardCommand}"
-                                AutomationProperties.AutomationId="FindingsWarningsCardDismissButton"
-                                AutomationProperties.Name="Dismiss warnings card">
-                            <i:Icon Value="mdi-close" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
-                        </Button>
-                    </Grid>
-                    <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsChecked, ElementName=WarningsCardToggle, FallbackValue=False}">
-                        <ItemsControl ItemsSource="{Binding Warnings}"
-                                      AutomationProperties.AutomationId="FindingsWarningsList"
-                                      AutomationProperties.Name="Analysis warnings list">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock TextWrapping="Wrap">
-                                        <Run Text="* " Foreground="{StaticResource VtSeverityMediumBrush}"/>
-                                        <Run Text="{Binding}" Foreground="{StaticResource VtTextPrimaryBrush}"/>
-                                    </TextBlock>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </StackPanel>
-            </Border>
-
-            <Border Theme="{StaticResource VtCard}"
-                    Background="{StaticResource VtSeverityCriticalBgBrush}"
-                    BorderBrush="{StaticResource VtSeverityCriticalBrush}"
-                    Padding="8"
-                    IsVisible="{Binding ShowParseErrorsCard}"
-                    AutomationProperties.AutomationId="FindingsParseErrorsCard"
-                    AutomationProperties.Name="Analysis parse errors card">
-                <StackPanel Spacing="4">
-                    <StackPanel.Styles>
-                        <Style Selector="ToggleButton:checked Path#FindingsParseErrorsChevron">
-                            <Setter Property="RenderTransform">
-                                <RotateTransform Angle="180"/>
-                            </Setter>
-                        </Style>
-                    </StackPanel.Styles>
-                    <Grid ColumnDefinitions="*,Auto">
-                        <ToggleButton x:Name="ParseErrorsCardToggle"
-                                      Grid.Column="0"
-                                      AutomationProperties.AutomationId="FindingsParseErrorsCardToggle"
-                                      AutomationProperties.Name="Toggle parse errors list"
-                                      IsChecked="True"
-                                      Background="Transparent"
-                                      BorderThickness="0"
-                                      Padding="0"
-                                      HorizontalAlignment="Stretch">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="Parse errors detected in the log:" FontWeight="Bold" Foreground="{StaticResource VtSeverityCriticalBrush}" VerticalAlignment="Center"/>
-                                    <TextBlock Text="{Binding ParseErrorCount, StringFormat='({0})'}" Foreground="{StaticResource VtSeverityCriticalBrush}" VerticalAlignment="Center"/>
-                                </StackPanel>
-                                <Path Grid.Column="1"
-                                      Name="FindingsParseErrorsChevron"
-                                      Data="M 0 0 L 8 8 L 16 0"
-                                      Stroke="{StaticResource VtSeverityCriticalBrush}"
-                                      StrokeThickness="2"
-                                      VerticalAlignment="Center"
-                                      RenderTransformOrigin="0.5,0.5">
-                                    <Path.RenderTransform>
-                                        <RotateTransform Angle="180"/>
-                                    </Path.RenderTransform>
-                                </Path>
-                            </Grid>
-                        </ToggleButton>
-                        <Button Grid.Column="1"
-                                Theme="{StaticResource VtGhostButton}"
-                                Padding="6,2"
-                                Margin="8,0,0,0"
-                                VerticalAlignment="Center"
-                                ToolTip.Tip="Dismiss"
-                                Command="{Binding DismissParseErrorsCardCommand}"
-                                AutomationProperties.AutomationId="FindingsParseErrorsCardDismissButton"
-                                AutomationProperties.Name="Dismiss parse errors card">
-                            <i:Icon Value="mdi-close" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
-                        </Button>
-                    </Grid>
-                    <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsChecked, ElementName=ParseErrorsCardToggle, FallbackValue=False}">
-                        <ItemsControl ItemsSource="{Binding ParseErrors}"
-                                      AutomationProperties.AutomationId="FindingsParseErrorsList"
-                                      AutomationProperties.Name="Analysis parse errors list">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock TextWrapping="Wrap">
-                                        <Run Text="* " Foreground="{StaticResource VtSeverityCriticalBrush}"/>
-                                        <Run Text="{Binding}" Foreground="{StaticResource VtTextPrimaryBrush}"/>
-                                    </TextBlock>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </StackPanel>
-            </Border>
-        </StackPanel>
-
-        <Grid Grid.Row="1" Margin="0,0,0,8">
+        <Grid IsVisible="{Binding !IsDiscardConfirmOpen}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
-                <TextBlock x:Name="SearchLabel"
-                           Text="Search:"
-                           VerticalAlignment="Center"
-                           Foreground="{StaticResource VtTextSecondaryBrush}"/>
-                <TextBox Text="{Binding SearchText}"
-                         Width="220"
-                         VerticalAlignment="Center"
-                         Theme="{StaticResource VtInput}"
-                         PlaceholderText="Search findings..."
-                         AutomationProperties.AutomationId="SearchTextBox"
-                         AutomationProperties.Name="Search findings"
-                         AutomationProperties.LabeledBy="{Binding ElementName=SearchLabel}"/>
-                <TextBlock x:Name="SeverityFilterLabel"
-                           Text="Severity filter:"
-                           VerticalAlignment="Center"
-                           Margin="4,0,0,0"
-                           Foreground="{StaticResource VtTextSecondaryBrush}"/>
-                <ComboBox ItemsSource="{Binding SeverityFilters}"
-                          SelectedItem="{Binding SelectedSeverityFilter}"
-                          Width="180"
-                          VerticalAlignment="Center"
-                          Theme="{StaticResource VtComboBox}"
-                          AutomationProperties.AutomationId="SeverityFilterComboBox"
-                          AutomationProperties.Name="Findings severity filter"
-                          AutomationProperties.LabeledBy="{Binding ElementName=SeverityFilterLabel}"
-                          AutomationProperties.ItemStatus="{Binding SelectedSeverityFilter.Display}"/>
-                <Button Theme="{StaticResource VtGhostButton}"
-                        Padding="8,4"
-                        FontSize="{StaticResource VtFontSizeSm}"
-                        ToolTip.Tip="Show only pinned findings"
-                        Command="{Binding TogglePinnedOnlyCommand}"
-                        AutomationProperties.AutomationId="FindingsPinnedOnlyButton"
-                        AutomationProperties.Name="Show pinned findings only">
-                    <StackPanel Orientation="Horizontal" Spacing="4">
-                        <i:Icon Value="mdi-pin" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
-                        <TextBlock Text="Pinned only" FontSize="{StaticResource VtFontSizeSm}" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding PinnedCountLabel}"
-                                   FontSize="{StaticResource VtFontSizeSm}"
-                                   VerticalAlignment="Center"
-                                   Foreground="{StaticResource VtTextMutedBrush}"
-                                   IsVisible="{Binding HasPinnedFindings}"/>
+            <!-- Banner cards (UI v2 Phase 2): warnings / parse errors for the current
+                 result set. Dismissible per result set; KPI click-through re-reveals them. -->
+            <StackPanel Grid.Row="0" Margin="0,0,0,8">
+                <Border Theme="{StaticResource VtCard}"
+                        Background="{StaticResource VtSeverityMediumBgBrush}"
+                        BorderBrush="{StaticResource VtSeverityMediumBrush}"
+                        Padding="8"
+                        Margin="0,0,0,8"
+                        IsVisible="{Binding ShowWarningsCard}"
+                        AutomationProperties.AutomationId="FindingsWarningsCard"
+                        AutomationProperties.Name="Analysis warnings card">
+                    <StackPanel Spacing="4">
+                        <StackPanel.Styles>
+                            <Style Selector="ToggleButton:checked Path#FindingsWarningsChevron">
+                                <Setter Property="RenderTransform">
+                                    <RotateTransform Angle="180"/>
+                                </Setter>
+                            </Style>
+                        </StackPanel.Styles>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <ToggleButton x:Name="WarningsCardToggle"
+                                          Grid.Column="0"
+                                          AutomationProperties.AutomationId="FindingsWarningsCardToggle"
+                                          AutomationProperties.Name="Toggle warnings list"
+                                          IsChecked="False"
+                                          Background="Transparent"
+                                          BorderThickness="0"
+                                          Padding="0"
+                                          HorizontalAlignment="Stretch">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="Warnings detected during analysis:" FontWeight="Bold" Foreground="{StaticResource VtSeverityMediumBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding WarningCount, StringFormat='({0})'}" Foreground="{StaticResource VtSeverityMediumBrush}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Path Grid.Column="1"
+                                          Name="FindingsWarningsChevron"
+                                          Data="M 0 0 L 8 8 L 16 0"
+                                          Stroke="{StaticResource VtSeverityMediumBrush}"
+                                          StrokeThickness="2"
+                                          VerticalAlignment="Center"
+                                          RenderTransformOrigin="0.5,0.5">
+                                        <Path.RenderTransform>
+                                            <RotateTransform Angle="0"/>
+                                        </Path.RenderTransform>
+                                    </Path>
+                                </Grid>
+                            </ToggleButton>
+                            <Button Grid.Column="1"
+                                    Theme="{StaticResource VtGhostButton}"
+                                    Padding="6,2"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    ToolTip.Tip="Dismiss"
+                                    Command="{Binding DismissWarningsCardCommand}"
+                                    AutomationProperties.AutomationId="FindingsWarningsCardDismissButton"
+                                    AutomationProperties.Name="Dismiss warnings card">
+                                <i:Icon Value="mdi-close" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
+                            </Button>
+                        </Grid>
+                        <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsChecked, ElementName=WarningsCardToggle, FallbackValue=False}">
+                            <ItemsControl ItemsSource="{Binding Warnings}"
+                                          AutomationProperties.AutomationId="FindingsWarningsList"
+                                          AutomationProperties.Name="Analysis warnings list">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock TextWrapping="Wrap">
+                                            <Run Text="* " Foreground="{StaticResource VtSeverityMediumBrush}"/>
+                                            <Run Text="{Binding}" Foreground="{StaticResource VtTextPrimaryBrush}"/>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
                     </StackPanel>
-                </Button>
-                <TextBlock Text="{Binding PinStatusMessage}"
-                           MaxWidth="360"
-                           TextTrimming="CharacterEllipsis"
-                           ToolTip.Tip="{Binding PinStatusMessage}"
-                           Foreground="{StaticResource VtSeverityMediumBrush}"
-                           FontSize="{StaticResource VtFontSizeSm}"
-                           VerticalAlignment="Center"
-                           IsVisible="{Binding HasPinStatusMessage}"
-                           AutomationProperties.AutomationId="FindingsPinStatusMessage"
-                           AutomationProperties.Name="Finding pin status"/>
+                </Border>
+
+                <Border Theme="{StaticResource VtCard}"
+                        Background="{StaticResource VtSeverityCriticalBgBrush}"
+                        BorderBrush="{StaticResource VtSeverityCriticalBrush}"
+                        Padding="8"
+                        IsVisible="{Binding ShowParseErrorsCard}"
+                        AutomationProperties.AutomationId="FindingsParseErrorsCard"
+                        AutomationProperties.Name="Analysis parse errors card">
+                    <StackPanel Spacing="4">
+                        <StackPanel.Styles>
+                            <Style Selector="ToggleButton:checked Path#FindingsParseErrorsChevron">
+                                <Setter Property="RenderTransform">
+                                    <RotateTransform Angle="180"/>
+                                </Setter>
+                            </Style>
+                        </StackPanel.Styles>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <ToggleButton x:Name="ParseErrorsCardToggle"
+                                          Grid.Column="0"
+                                          AutomationProperties.AutomationId="FindingsParseErrorsCardToggle"
+                                          AutomationProperties.Name="Toggle parse errors list"
+                                          IsChecked="True"
+                                          Background="Transparent"
+                                          BorderThickness="0"
+                                          Padding="0"
+                                          HorizontalAlignment="Stretch">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="Parse errors detected in the log:" FontWeight="Bold" Foreground="{StaticResource VtSeverityCriticalBrush}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding ParseErrorCount, StringFormat='({0})'}" Foreground="{StaticResource VtSeverityCriticalBrush}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <Path Grid.Column="1"
+                                          Name="FindingsParseErrorsChevron"
+                                          Data="M 0 0 L 8 8 L 16 0"
+                                          Stroke="{StaticResource VtSeverityCriticalBrush}"
+                                          StrokeThickness="2"
+                                          VerticalAlignment="Center"
+                                          RenderTransformOrigin="0.5,0.5">
+                                        <Path.RenderTransform>
+                                            <RotateTransform Angle="180"/>
+                                        </Path.RenderTransform>
+                                    </Path>
+                                </Grid>
+                            </ToggleButton>
+                            <Button Grid.Column="1"
+                                    Theme="{StaticResource VtGhostButton}"
+                                    Padding="6,2"
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    ToolTip.Tip="Dismiss"
+                                    Command="{Binding DismissParseErrorsCardCommand}"
+                                    AutomationProperties.AutomationId="FindingsParseErrorsCardDismissButton"
+                                    AutomationProperties.Name="Dismiss parse errors card">
+                                <i:Icon Value="mdi-close" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
+                            </Button>
+                        </Grid>
+                        <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsChecked, ElementName=ParseErrorsCardToggle, FallbackValue=False}">
+                            <ItemsControl ItemsSource="{Binding ParseErrors}"
+                                          AutomationProperties.AutomationId="FindingsParseErrorsList"
+                                          AutomationProperties.Name="Analysis parse errors list">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock TextWrapping="Wrap">
+                                            <Run Text="* " Foreground="{StaticResource VtSeverityCriticalBrush}"/>
+                                            <Run Text="{Binding}" Foreground="{StaticResource VtTextPrimaryBrush}"/>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Border>
             </StackPanel>
 
-            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="0,8,0,0" HorizontalAlignment="Right"
-                        IsVisible="{Binding HasSelectedItem}">
-                <TextBlock Text="{Binding SelectedFindingActionContext}"
-                           MaxWidth="400"
-                           TextTrimming="CharacterEllipsis"
-                           ToolTip.Tip="{Binding SelectedFindingActionContext}"
-                           Foreground="{StaticResource VtTextMutedBrush}"
-                           FontSize="{StaticResource VtFontSizeSm}"
-                           VerticalAlignment="Center"
-                           Margin="0,0,4,0"
-                           AutomationProperties.AutomationId="FindingsSelectedActionContext"
-                           AutomationProperties.Name="Selected finding action context"/>
-                <Button Theme="{StaticResource VtGhostButton}"
-                        Padding="8,4"
-                        FontSize="{StaticResource VtFontSizeSm}"
-                        ToolTip.Tip="Investigate with Security Agent"
-                        Command="{Binding InvestigateCommand}"
-                        CommandParameter="{Binding SelectedItem}"
-                        AutomationProperties.AutomationId="FindingsInvestigateButton"
-                        AutomationProperties.Name="Investigate selected finding">
-                    <StackPanel Orientation="Horizontal" Spacing="4">
-                        <i:Icon Value="mdi-magnify" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
-                        <TextBlock Text="Investigate" FontSize="{StaticResource VtFontSizeSm}" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-                <Button Theme="{StaticResource VtGhostButton}"
-                        Padding="8,4"
-                        FontSize="{StaticResource VtFontSizeSm}"
-                        ToolTip.Tip="Suppress (accept risk)"
-                        Command="{Binding SuppressCommand}"
-                        CommandParameter="{Binding SelectedItem}"
-                        AutomationProperties.AutomationId="FindingsSuppressButton"
-                        AutomationProperties.Name="Suppress selected finding">
-                    <StackPanel Orientation="Horizontal" Spacing="4">
-                        <i:Icon Value="mdi-volume-off" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
-                        <TextBlock Text="Suppress" FontSize="{StaticResource VtFontSizeSm}" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-                <Button Theme="{StaticResource VtGhostButton}"
-                        Padding="8,4"
-                        FontSize="{StaticResource VtFontSizeSm}"
-                        ToolTip.Tip="Generate remediation plan"
-                        Command="{Binding ResolveCommand}"
-                        CommandParameter="{Binding SelectedItem}"
-                        AutomationProperties.AutomationId="FindingsResolveButton"
-                        AutomationProperties.Name="Resolve selected finding">
-                    <StackPanel Orientation="Horizontal" Spacing="4">
-                        <i:Icon Value="mdi-shield-check-outline" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
-                        <TextBlock Text="Resolve" FontSize="{StaticResource VtFontSizeSm}" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-                <Button Theme="{StaticResource VtGhostButton}"
-                        Padding="8,4"
-                        FontSize="{StaticResource VtFontSizeSm}"
-                        ToolTip.Tip="Re-run the rule to verify remediation"
-                        Command="{Binding VerifyFindingCommand}"
-                        CommandParameter="{Binding SelectedItem}"
-                        AutomationProperties.AutomationId="FindingsVerifyButton"
-                        AutomationProperties.Name="Verify">
-                    <StackPanel Orientation="Horizontal" Spacing="4">
-                        <i:Icon Value="mdi-check-circle-outline" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
-                        <TextBlock Text="Verify" FontSize="{StaticResource VtFontSizeSm}" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
-            </StackPanel>
+            <Grid Grid.Row="1" Margin="0,0,0,8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
+                    <TextBlock x:Name="SearchLabel"
+                               Text="Search:"
+                               VerticalAlignment="Center"
+                               Foreground="{StaticResource VtTextSecondaryBrush}"/>
+                    <TextBox Text="{Binding SearchText}"
+                             Width="220"
+                             VerticalAlignment="Center"
+                             Theme="{StaticResource VtInput}"
+                             PlaceholderText="Search findings..."
+                             AutomationProperties.AutomationId="SearchTextBox"
+                             AutomationProperties.Name="Search findings"
+                             AutomationProperties.LabeledBy="{Binding ElementName=SearchLabel}"/>
+                    <TextBlock x:Name="SeverityFilterLabel"
+                               Text="Severity filter:"
+                               VerticalAlignment="Center"
+                               Margin="4,0,0,0"
+                               Foreground="{StaticResource VtTextSecondaryBrush}"/>
+                    <ComboBox ItemsSource="{Binding SeverityFilters}"
+                              SelectedItem="{Binding SelectedSeverityFilter}"
+                              Width="180"
+                              VerticalAlignment="Center"
+                              Theme="{StaticResource VtComboBox}"
+                              AutomationProperties.AutomationId="SeverityFilterComboBox"
+                              AutomationProperties.Name="Findings severity filter"
+                              AutomationProperties.LabeledBy="{Binding ElementName=SeverityFilterLabel}"
+                              AutomationProperties.ItemStatus="{Binding SelectedSeverityFilter.Display}"/>
+                    <Button Theme="{StaticResource VtGhostButton}"
+                            Padding="8,4"
+                            FontSize="{StaticResource VtFontSizeSm}"
+                            ToolTip.Tip="Show only pinned findings"
+                            Command="{Binding TogglePinnedOnlyCommand}"
+                            AutomationProperties.AutomationId="FindingsPinnedOnlyButton"
+                            AutomationProperties.Name="Show pinned findings only">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <i:Icon Value="mdi-pin" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
+                            <TextBlock Text="Pinned only" FontSize="{StaticResource VtFontSizeSm}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding PinnedCountLabel}"
+                                       FontSize="{StaticResource VtFontSizeSm}"
+                                       VerticalAlignment="Center"
+                                       Foreground="{StaticResource VtTextMutedBrush}"
+                                       IsVisible="{Binding HasPinnedFindings}"/>
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="{Binding PinStatusMessage}"
+                               MaxWidth="360"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding PinStatusMessage}"
+                               Foreground="{StaticResource VtSeverityMediumBrush}"
+                               FontSize="{StaticResource VtFontSizeSm}"
+                               VerticalAlignment="Center"
+                               IsVisible="{Binding HasPinStatusMessage}"
+                               AutomationProperties.AutomationId="FindingsPinStatusMessage"
+                               AutomationProperties.Name="Finding pin status"/>
+                    <Button Theme="{StaticResource VtGhostButton}"
+                            Padding="8,4"
+                            FontSize="{StaticResource VtFontSizeSm}"
+                            Margin="8,0,0,0"
+                            ToolTip.Tip="Discard all findings from the current result set (re-run the analysis to reload them)"
+                            Command="{Binding DiscardResultSetCommand}"
+                            IsVisible="{Binding HasItems}"
+                            AutomationProperties.AutomationId="FindingsDiscardResultSetButton"
+                            AutomationProperties.Name="Discard result set">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <i:Icon Value="mdi-delete-sweep-outline" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
+                            <TextBlock Text="Discard" FontSize="{StaticResource VtFontSizeSm}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="0,8,0,0" HorizontalAlignment="Right"
+                            IsVisible="{Binding HasSelectedItem}">
+                    <TextBlock Text="{Binding SelectedFindingActionContext}"
+                               MaxWidth="400"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding SelectedFindingActionContext}"
+                               Foreground="{StaticResource VtTextMutedBrush}"
+                               FontSize="{StaticResource VtFontSizeSm}"
+                               VerticalAlignment="Center"
+                               Margin="0,0,4,0"
+                               AutomationProperties.AutomationId="FindingsSelectedActionContext"
+                               AutomationProperties.Name="Selected finding action context"/>
+                    <Button Theme="{StaticResource VtGhostButton}"
+                            Padding="8,4"
+                            FontSize="{StaticResource VtFontSizeSm}"
+                            ToolTip.Tip="Investigate with Security Agent"
+                            Command="{Binding InvestigateCommand}"
+                            CommandParameter="{Binding SelectedItem}"
+                            AutomationProperties.AutomationId="FindingsInvestigateButton"
+                            AutomationProperties.Name="Investigate selected finding">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <i:Icon Value="mdi-magnify" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
+                            <TextBlock Text="Investigate" FontSize="{StaticResource VtFontSizeSm}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Theme="{StaticResource VtGhostButton}"
+                            Padding="8,4"
+                            FontSize="{StaticResource VtFontSizeSm}"
+                            ToolTip.Tip="Suppress (accept risk)"
+                            Command="{Binding SuppressCommand}"
+                            CommandParameter="{Binding SelectedItem}"
+                            AutomationProperties.AutomationId="FindingsSuppressButton"
+                            AutomationProperties.Name="Suppress selected finding">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <i:Icon Value="mdi-volume-off" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
+                            <TextBlock Text="Suppress" FontSize="{StaticResource VtFontSizeSm}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Theme="{StaticResource VtGhostButton}"
+                            Padding="8,4"
+                            FontSize="{StaticResource VtFontSizeSm}"
+                            ToolTip.Tip="Generate remediation plan"
+                            Command="{Binding ResolveCommand}"
+                            CommandParameter="{Binding SelectedItem}"
+                            AutomationProperties.AutomationId="FindingsResolveButton"
+                            AutomationProperties.Name="Resolve selected finding">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <i:Icon Value="mdi-shield-check-outline" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
+                            <TextBlock Text="Resolve" FontSize="{StaticResource VtFontSizeSm}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Theme="{StaticResource VtGhostButton}"
+                            Padding="8,4"
+                            FontSize="{StaticResource VtFontSizeSm}"
+                            ToolTip.Tip="Re-run the rule to verify remediation"
+                            Command="{Binding VerifyFindingCommand}"
+                            CommandParameter="{Binding SelectedItem}"
+                            AutomationProperties.AutomationId="FindingsVerifyButton"
+                            AutomationProperties.Name="Verify">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <i:Icon Value="mdi-check-circle-outline" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
+                            <TextBlock Text="Verify" FontSize="{StaticResource VtFontSizeSm}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <DataGrid x:Name="FindingsDataGrid" Grid.Row="2"
+                      ItemsSource="{Binding FilteredItems}"
+                      SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      CanUserResizeColumns="True"
+                      CanUserReorderColumns="False"
+                      HorizontalScrollBarVisibility="Auto"
+                      IsVisible="{Binding HasData}"
+                      Focusable="True"
+                      AutomationProperties.AutomationId="FindingsDataGrid"
+                      AutomationProperties.Name="Findings Table">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Width="Auto" CanUserResize="False" CanUserReorder="False">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Panel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Button Theme="{StaticResource VtGhostButton}"
+                                            Padding="6,2"
+                                            ToolTip.Tip="{Binding PinTooltip}"
+                                            Command="{Binding #FindingsDataGrid.DataContext.PinCommand}"
+                                            CommandParameter="{Binding}"
+                                            IsVisible="{Binding !IsPinned}"
+                                            AutomationProperties.AutomationId="FindingsPinButton"
+                                            AutomationProperties.Name="Pin finding">
+                                        <i:Icon Value="mdi-pin-outline" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
+                                    </Button>
+                                    <Button Theme="{StaticResource VtGhostButton}"
+                                            Padding="6,2"
+                                            ToolTip.Tip="{Binding PinTooltip}"
+                                            Command="{Binding #FindingsDataGrid.DataContext.UnpinCommand}"
+                                            CommandParameter="{Binding}"
+                                            IsVisible="{Binding IsPinned}"
+                                            AutomationProperties.AutomationId="FindingsUnpinButton"
+                                            AutomationProperties.Name="Unpin finding">
+                                        <i:Icon Value="mdi-pin-off" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
+                                    </Button>
+                                </Panel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Rule ID" Binding="{Binding RuleId}" Width="Auto" MinWidth="220" CanUserResize="True"/>
+                    <DataGridTemplateColumn Header="Severity" Width="130" MinWidth="120" CanUserResize="False">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border Background="{Binding Severity, Converter={StaticResource SeverityToBrushConverter}}"
+                                        CornerRadius="4"
+                                        Padding="6,2"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Margin="2">
+                                    <TextBlock Text="{Binding Severity}"
+                                               Foreground="{Binding Severity, Converter={StaticResource SeverityToForegroundBrushConverter}}"
+                                               FontWeight="SemiBold"
+                                               FontSize="{StaticResource VtFontSizeSm}"/>
+                                </Border>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Count" Binding="{Binding GroupedCount}" Width="Auto" MinWidth="90" CanUserResize="True"/>
+                    <DataGridTextColumn Header="Confidence" Binding="{Binding Confidence}" Width="150" MinWidth="140" CanUserResize="True"/>
+                    <DataGridTextColumn Header="Evidence" Binding="{Binding EvidenceSignalsDisplay}" Width="*" MinWidth="120" CanUserResize="True"/>
+                    <DataGridTextColumn Header="Category" Binding="{Binding Category, Converter={StaticResource CategoryLabelConverter}}" Width="Auto" MinWidth="140" CanUserResize="True"/>
+                    <DataGridTextColumn Header="Source" Binding="{Binding SourceHost}" Width="Auto" MinWidth="130" CanUserResize="True"/>
+                    <DataGridTextColumn Header="Target" Binding="{Binding Target}" Width="Auto" MinWidth="130" CanUserResize="True"/>
+                    <DataGridTextColumn Header="Time" Binding="{Binding TimeRangeDisplay}" Width="Auto" MinWidth="120" CanUserResize="True"/>
+                    <DataGridTextColumn Header="MITRE" Binding="{Binding MitreTechniquesDisplay}" Width="Auto" MinWidth="130" CanUserResize="True"/>
+                    <DataGridTextColumn Header="Description" Binding="{Binding ShortDescription}" Width="*" MinWidth="180" CanUserResize="True"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Filter excluded everything: show a targeted hint instead of the never-analyzed empty state -->
+            <controls:FilterEmptyStateView Grid.Row="2"
+                                           AutomationProperties.AutomationId="FindingsFilterEmptyState"
+                                           AutomationProperties.Name="Findings filter empty state"
+                                           IsVisible="{Binding HasNoFilterMatches}"
+                                           Icon="mdi-filter-remove-outline"
+                                           Headline="No findings match your filter"
+                                           Description="Adjust the search box or severity filter to widen the results."/>
+
+            <controls:EmptyStateView Grid.Row="2"
+                                     AutomationProperties.AutomationId="FindingsEmptyState"
+                                     AutomationProperties.Name="Findings empty state"
+                                     Icon="mdi-magnify"
+                                     Headline="{Binding EmptyStateHeadline}"
+                                     Description="{Binding EmptyStateDescription}"
+                                     ActionText="{Binding EmptyStateActionText}"
+                                     ActionCommand="{Binding EmptyStateActionCommand}"
+                                     ActionIcon="mdi-rocket-launch-outline"
+                                     ActionAutomationId="FindingsEmptyStateAnalyzeButton"
+                                     ActionAutomationName="Analyze logs from empty findings"
+                                     IsVisible="{Binding !HasItems}"/>
         </Grid>
 
-        <DataGrid x:Name="FindingsDataGrid" Grid.Row="2"
-                  ItemsSource="{Binding FilteredItems}"
-                  SelectedItem="{Binding SelectedItem, Mode=TwoWay}"
-                  AutoGenerateColumns="False"
-                  IsReadOnly="True"
-                  CanUserResizeColumns="True"
-                  CanUserReorderColumns="False"
-                  HorizontalScrollBarVisibility="Auto"
-                  IsVisible="{Binding HasData}"
-                  Focusable="True"
-                  AutomationProperties.AutomationId="FindingsDataGrid"
-                  AutomationProperties.Name="Findings Table">
-            <DataGrid.Columns>
-                <DataGridTemplateColumn Width="Auto" CanUserResize="False" CanUserReorder="False">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <Panel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Button Theme="{StaticResource VtGhostButton}"
-                                        Padding="6,2"
-                                        ToolTip.Tip="{Binding PinTooltip}"
-                                        Command="{Binding #FindingsDataGrid.DataContext.PinCommand}"
-                                        CommandParameter="{Binding}"
-                                        IsVisible="{Binding !IsPinned}"
-                                        AutomationProperties.AutomationId="FindingsPinButton"
-                                        AutomationProperties.Name="Pin finding">
-                                    <i:Icon Value="mdi-pin-outline" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
-                                </Button>
-                                <Button Theme="{StaticResource VtGhostButton}"
-                                        Padding="6,2"
-                                        ToolTip.Tip="{Binding PinTooltip}"
-                                        Command="{Binding #FindingsDataGrid.DataContext.UnpinCommand}"
-                                        CommandParameter="{Binding}"
-                                        IsVisible="{Binding IsPinned}"
-                                        AutomationProperties.AutomationId="FindingsUnpinButton"
-                                        AutomationProperties.Name="Unpin finding">
-                                    <i:Icon Value="mdi-pin-off" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
-                                </Button>
-                            </Panel>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTextColumn Header="Rule ID" Binding="{Binding RuleId}" Width="Auto" MinWidth="220" CanUserResize="True"/>
-                <DataGridTemplateColumn Header="Severity" Width="130" MinWidth="120" CanUserResize="False">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <Border Background="{Binding Severity, Converter={StaticResource SeverityToBrushConverter}}"
-                                    CornerRadius="4"
-                                    Padding="6,2"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"
-                                    Margin="2">
-                                <TextBlock Text="{Binding Severity}"
-                                           Foreground="{Binding Severity, Converter={StaticResource SeverityToForegroundBrushConverter}}"
-                                           FontWeight="SemiBold"
-                                           FontSize="{StaticResource VtFontSizeSm}"/>
-                            </Border>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTextColumn Header="Count" Binding="{Binding GroupedCount}" Width="Auto" MinWidth="90" CanUserResize="True"/>
-                <DataGridTextColumn Header="Confidence" Binding="{Binding Confidence}" Width="150" MinWidth="140" CanUserResize="True"/>
-                <DataGridTextColumn Header="Evidence" Binding="{Binding EvidenceSignalsDisplay}" Width="*" MinWidth="120" CanUserResize="True"/>
-                <DataGridTextColumn Header="Category" Binding="{Binding Category, Converter={StaticResource CategoryLabelConverter}}" Width="Auto" MinWidth="140" CanUserResize="True"/>
-                <DataGridTextColumn Header="Source" Binding="{Binding SourceHost}" Width="Auto" MinWidth="130" CanUserResize="True"/>
-                <DataGridTextColumn Header="Target" Binding="{Binding Target}" Width="Auto" MinWidth="130" CanUserResize="True"/>
-                <DataGridTextColumn Header="Time" Binding="{Binding TimeRangeDisplay}" Width="Auto" MinWidth="120" CanUserResize="True"/>
-                <DataGridTextColumn Header="MITRE" Binding="{Binding MitreTechniquesDisplay}" Width="Auto" MinWidth="130" CanUserResize="True"/>
-                <DataGridTextColumn Header="Description" Binding="{Binding ShortDescription}" Width="*" MinWidth="180" CanUserResize="True"/>
-            </DataGrid.Columns>
-        </DataGrid>
-
-        <!-- Filter excluded everything: show a targeted hint instead of the never-analyzed empty state -->
-        <controls:FilterEmptyStateView Grid.Row="2"
-                                       AutomationProperties.AutomationId="FindingsFilterEmptyState"
-                                       AutomationProperties.Name="Findings filter empty state"
-                                       IsVisible="{Binding HasNoFilterMatches}"
-                                       Icon="mdi-filter-remove-outline"
-                                       Headline="No findings match your filter"
-                                       Description="Adjust the search box or severity filter to widen the results."/>
-
-        <controls:EmptyStateView Grid.Row="2"
-                                 AutomationProperties.AutomationId="FindingsEmptyState"
-                                 AutomationProperties.Name="Findings empty state"
-                                 Icon="mdi-magnify"
-                                 Headline="{Binding EmptyStateHeadline}"
-                                 Description="{Binding EmptyStateDescription}"
-                                 ActionText="{Binding EmptyStateActionText}"
-                                 ActionCommand="{Binding EmptyStateActionCommand}"
-                                 ActionIcon="mdi-rocket-launch-outline"
-                                 ActionAutomationId="FindingsEmptyStateAnalyzeButton"
-                                 ActionAutomationName="Analyze logs from empty findings"
-                                 IsVisible="{Binding !HasItems}"/>
+        <Border IsVisible="{Binding IsDiscardConfirmOpen}"
+                Theme="{StaticResource VtCard}"
+                MaxWidth="520"
+                Padding="24"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="DiscardConfirmPage"
+                AutomationProperties.Name="Discard result set confirmation">
+            <StackPanel Spacing="16">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <i:Icon Value="mdi-delete-alert-outline"
+                            FontSize="{StaticResource VtIconSizeMd}"
+                            Foreground="{StaticResource VtSeverityCriticalBrush}"
+                            VerticalAlignment="Center"/>
+                    <TextBlock Text="Discard result set?"
+                               FontWeight="Bold"
+                               FontSize="{StaticResource VtFontSizeLg}"
+                               VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="DiscardConfirmHeadline"
+                               AutomationProperties.Name="Discard result set question"/>
+                </StackPanel>
+                <TextBlock Text="{Binding DiscardConfirmMessage}"
+                           TextWrapping="Wrap"
+                           Foreground="{StaticResource VtTextSecondaryBrush}"
+                           AutomationProperties.AutomationId="DiscardConfirmMessage"
+                           AutomationProperties.Name="Discard confirmation message"/>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                    <Button Theme="{StaticResource VtGhostButton}"
+                            Padding="10,6"
+                            Command="{Binding KeepResultSetCommand}"
+                            AutomationProperties.AutomationId="DiscardKeepButton"
+                            AutomationProperties.Name="Keep result set">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <i:Icon Value="mdi-close" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
+                            <TextBlock Text="Cancel" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Theme="{StaticResource VtPrimaryButton}"
+                            Padding="10,6"
+                            Command="{Binding ConfirmDiscardCommand}"
+                            AutomationProperties.AutomationId="DiscardConfirmButton"
+                            AutomationProperties.Name="Confirm discard">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <i:Icon Value="mdi-delete-sweep-outline" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
+                            <TextBlock Text="Discard" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>
