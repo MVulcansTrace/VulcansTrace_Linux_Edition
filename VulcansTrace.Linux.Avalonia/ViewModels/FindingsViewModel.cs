@@ -5,6 +5,7 @@ using System.Windows.Input;
 using VulcansTrace.Linux.Agent.Findings;
 using VulcansTrace.Linux.Agent.Reports;
 using VulcansTrace.Linux.Core;
+using VulcansTrace.Linux.Avalonia.Services;
 
 namespace VulcansTrace.Linux.Avalonia.ViewModels;
 
@@ -151,6 +152,13 @@ public sealed class FindingsViewModel : ViewModelBase
 
     /// <summary>Gets whether the pinned-finding status message should be shown.</summary>
     public bool HasPinStatusMessage => !string.IsNullOrWhiteSpace(PinStatusMessage);
+
+    /// <summary>
+    /// Gets whether the deterministic semantic-refusal probe is exposed.
+    /// Production users never see automation-only diagnostic controls.
+    /// </summary>
+    public bool IsSemanticRefusalProbeVisible => MachineMode.IsEnabled;
+
     /// <summary>Gets whether the discard-result-set confirmation page is open.</summary>
     public bool IsDiscardConfirmOpen
     {

@@ -243,6 +243,24 @@
                             <TextBlock Text="Discard" FontSize="{StaticResource VtFontSizeSm}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
+                    <controls:SemanticRefusalProbeButton
+                            Theme="{StaticResource VtGhostButton}"
+                            Padding="8,4"
+                            FontSize="{StaticResource VtFontSizeSm}"
+                            ToolTip.Tip="Machine-mode diagnostic: refuses semantic invocation before dispatch"
+                            IsVisible="{Binding IsSemanticRefusalProbeVisible}"
+                            AutomationProperties.AutomationId="FindingsSemanticRefusalProbeButton"
+                            AutomationProperties.Name="Semantic refusal probe"
+                            AutomationProperties.HelpText="Automation diagnostic that refuses semantic invocation before dispatch.">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <i:Icon Value="mdi-shield-alert-outline"
+                                    FontSize="{StaticResource VtIconSizeSm}"
+                                    VerticalAlignment="Center"/>
+                            <TextBlock Text="Refusal probe"
+                                       FontSize="{StaticResource VtFontSizeSm}"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </controls:SemanticRefusalProbeButton>
                 </StackPanel>
 
                 <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="0,8,0,0" HorizontalAlignment="Right"

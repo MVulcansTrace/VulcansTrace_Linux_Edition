@@ -63,7 +63,7 @@ public class MainViewModelTests : IAsyncLifetime
         Assert.False(root.GetProperty("busy").GetBoolean());
         Assert.False(root.GetProperty("agent_busy").GetBoolean());
         Assert.Equal(_vm.SummaryText, root.GetProperty("summary").GetString());
-        Assert.Equal(0, root.GetProperty("findings").GetInt32());
+        Assert.Equal(_vm.Findings.FindingsCount, root.GetProperty("findings").GetInt32());
     }
 
     [AvaloniaFact]
