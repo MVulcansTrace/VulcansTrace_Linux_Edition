@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:system="clr-namespace:System;assembly=netstandard">
+        xmlns:system="clr-namespace:System;assembly=netstandard"
+        xmlns:controls="clr-namespace:VulcansTrace.Linux.Avalonia.Controls">
 
   <!--
     VulcansTrace Design System
@@ -415,6 +416,8 @@
 
   <!-- === DataGrid === -->
   <Style Selector="DataGrid">
+    <!-- C3: expose cell/row text through AT-SPI (previously OCR-only; see DataGridSemantics). -->
+    <Setter Property="controls:DataGridSemantics.ExposeCellText" Value="True" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="GridLinesVisibility" Value="Horizontal" />

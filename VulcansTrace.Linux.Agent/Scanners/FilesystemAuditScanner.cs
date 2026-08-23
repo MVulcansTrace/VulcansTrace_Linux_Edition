@@ -5,6 +5,13 @@ namespace VulcansTrace.Linux.Agent.Scanners;
 /// unexpected SUID/SGID binaries, unowned files, world-writable directories without sticky bit,
 /// and /tmp mount hardening.
 ///
+/// When coordinated by <see cref="ScannerCoordinator"/>, the four rootfs categories consume the
+/// audit's single shared bounded traversal (see <see cref="ITraversalScopedScanner"/>) instead of
+/// running four concurrent full-rootfs find sweeps; the per-source capabilities carry the shared
+/// traversal receipt, and a non-completed traversal adds a warning and keeps the FSYS rules
+/// NotApplicable so partial results are never presented as a completed audit. Standalone
+/// invocations (unit tests, direct calls) keep the legacy per-category find path.
+///
 /// Design notes / limitations:
 /// • Uses -xdev to avoid crossing filesystem boundaries (network mounts, etc.). SUID binaries
 ///   on separate /home, /usr, or /opt mounts are only visible if they share the root filesystem.
@@ -12,19 +19,31 @@ namespace VulcansTrace.Linux.Agent.Scanners;
 /// • Filenames containing newlines may break line-based parsing; this is a known edge case.
 /// • SUID whitelist is hardcoded; custom legitimate SUID binaries may trigger false positives.
 /// </summary>
-public sealed class FilesystemAuditScanner : IScanner
+public sealed class FilesystemAuditScanner : ITraversalScopedScanner
 {
     private const int DefaultMaxOutputChars = 1_048_576;
     private static readonly TimeSpan DefaultCommandTimeout = TimeSpan.FromSeconds(60);
     private readonly TimeSpan _commandTimeout;
     private readonly int _maxOutputChars;
+    private readonly FilesystemTraversalOptions _traversalOptions;
+
+    // Per-scan traversal state; replaced on every RegisterTraversalSinks call.
+    private FilesystemTraversalScope? _activeScope;
+    private List<FilesystemAuditEntry>? _worldWritableFiles;
+    private List<FilesystemAuditEntry>? _suidSgidBinaries;
+    private List<FilesystemAuditEntry>? _unownedFiles;
+    private List<FilesystemAuditEntry>? _worldWritableDirs;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FilesystemAuditScanner"/> class.
     /// </summary>
-    /// <param name="commandTimeout">Maximum runtime for each filesystem command. Defaults to 60 seconds.</param>
+    /// <param name="commandTimeout">Maximum runtime for each legacy filesystem command. Defaults to 60 seconds.</param>
     /// <param name="maxOutputChars">Maximum captured stdout or stderr characters per command. Defaults to 1 MiB.</param>
-    public FilesystemAuditScanner(TimeSpan? commandTimeout = null, int maxOutputChars = DefaultMaxOutputChars)
+    /// <param name="traversalOptions">Parameters for the shared traversal path. Defaults to <see cref="FilesystemTraversalOptions.Default"/>.</param>
+    public FilesystemAuditScanner(
+        TimeSpan? commandTimeout = null,
+        int maxOutputChars = DefaultMaxOutputChars,
+        FilesystemTraversalOptions? traversalOptions = null)
     {
         _commandTimeout = commandTimeout ?? DefaultCommandTimeout;
         if (_commandTimeout <= TimeSpan.Zero)
@@ -33,10 +52,14 @@ public sealed class FilesystemAuditScanner : IScanner
             throw new ArgumentOutOfRangeException(nameof(maxOutputChars), "Maximum output size must be positive.");
 
         _maxOutputChars = maxOutputChars;
+        _traversalOptions = traversalOptions ?? FilesystemTraversalOptions.Default;
     }
 
     /// <inheritdoc />
     public string Name => "FilesystemAudit";
+
+    /// <inheritdoc />
+    public FilesystemTraversalOptions TraversalOptions => _traversalOptions;
 
     private static readonly string[] WorldWritableExpectedPrefixes =
     {
@@ -49,8 +72,43 @@ public sealed class FilesystemAuditScanner : IScanner
     };
 
     /// <inheritdoc />
+    public void RegisterTraversalSinks(FilesystemTraversalScope scope)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        _worldWritableFiles = new List<FilesystemAuditEntry>();
+        _suidSgidBinaries = new List<FilesystemAuditEntry>();
+        _unownedFiles = new List<FilesystemAuditEntry>();
+        _worldWritableDirs = new List<FilesystemAuditEntry>();
+        _activeScope = scope;
+        scope.AddSink(HandleTraversalRecord);
+    }
+
+    private void HandleTraversalRecord(FilesystemRecord record)
+    {
+        if (record.IsRegularFile)
+        {
+            if (record.IsWorldWritable && !IsExpectedWorldWritablePath(record.Path))
+                _worldWritableFiles!.Add(ToEntry(record, "WorldWritableFile"));
+            if (record.IsSuid || record.IsSgid)
+                _suidSgidBinaries!.Add(ToEntry(record, SuidSgidCategory(record)));
+            if (record.IsUnowned)
+                _unownedFiles!.Add(ToEntry(record, "UnownedFile"));
+        }
+        else if (record.IsDirectory && record.IsWorldWritable && !record.HasStickyBit)
+        {
+            _worldWritableDirs!.Add(ToEntry(record, "WorldWritableDirNoSticky"));
+        }
+    }
+
+    /// <inheritdoc />
     public async Task ScanAsync(ScanDataBuilder builder, CancellationToken cancellationToken)
     {
+        if (_activeScope is not null)
+        {
+            await ScanWithSharedTraversalAsync(builder, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         var tasks = new List<Task>
         {
             ScanWorldWritableFilesAsync(builder, cancellationToken),
@@ -60,7 +118,87 @@ public sealed class FilesystemAuditScanner : IScanner
             ScanTmpMountAsync(builder, cancellationToken)
         };
 
-        await Task.WhenAll(tasks);
+        await Task.WhenAll(tasks).ConfigureAwait(false);
+    }
+
+    private async Task ScanWithSharedTraversalAsync(ScanDataBuilder builder, CancellationToken cancellationToken)
+    {
+        var scope = _activeScope!;
+        _activeScope = null;
+
+        // /tmp mount hardening is independent of the rootfs traversal; run it alongside.
+        var tmpMountTask = ScanTmpMountAsync(builder, cancellationToken);
+        var receipt = await scope.Completion.ConfigureAwait(false);
+
+        foreach (var entry in _worldWritableFiles!)
+            builder.AddFilesystemAudit(entry);
+        foreach (var entry in _suidSgidBinaries!)
+            builder.AddFilesystemAudit(entry);
+        foreach (var entry in _unownedFiles!)
+            builder.AddFilesystemAudit(entry);
+        foreach (var entry in _worldWritableDirs!)
+            builder.AddFilesystemAudit(entry);
+
+        AddTraversalCapability(builder, "find-world-writable-files", receipt);
+        AddTraversalCapability(builder, "find-suid-sgid", receipt);
+        AddTraversalCapability(builder, "find-unowned-files", receipt);
+        AddTraversalCapability(builder, "find-world-writable-dirs", receipt);
+
+        if (!receipt.IsComplete)
+        {
+            builder.AddWarning(
+                $"Filesystem audit incomplete: traversal {receipt.Status} after {receipt.DurationSeconds:0.0}s " +
+                $"covering {receipt.RecordsExamined} entries — {receipt.Detail} " +
+                "Filesystem findings may be partial.");
+        }
+
+        await tmpMountTask.ConfigureAwait(false);
+    }
+
+    private static void AddTraversalCapability(
+        ScanDataBuilder builder,
+        string sourceName,
+        FilesystemTraversalReceipt receipt)
+    {
+        var status = receipt.Status switch
+        {
+            FilesystemTraversalStatus.Completed => receipt.PermissionLimited
+                ? CapabilityStatus.PermissionLimited
+                : CapabilityStatus.Available,
+            _ => CapabilityStatus.Unavailable
+        };
+
+        builder.AddCapability(new DataSourceCapability
+        {
+            SourceName = sourceName,
+            Status = status,
+            Detail = $"{receipt.Status}: {receipt.Detail} Records examined: {receipt.RecordsExamined}.",
+            Command = receipt.Command
+        });
+    }
+
+    private static FilesystemAuditEntry ToEntry(in FilesystemRecord record, string category) => new()
+    {
+        Path = record.Path,
+        Mode = record.NumericMode,
+        Owner = record.OwnerName,
+        Group = record.GroupName,
+        AuditCategory = category
+    };
+
+    private static string SuidSgidCategory(in FilesystemRecord record)
+    {
+        if (!int.TryParse(record.NumericMode, out var mode))
+            return "SuidBinary";
+
+        var firstDigit = mode / 1000;
+        return firstDigit switch
+        {
+            4 or 5 => "SuidBinary",
+            2 or 3 => "SgidBinary",
+            6 or 7 => "SuidSgidBinary",
+            _ => "SuidBinary"
+        };
     }
 
     private async Task ScanWorldWritableFilesAsync(ScanDataBuilder builder, CancellationToken cancellationToken)

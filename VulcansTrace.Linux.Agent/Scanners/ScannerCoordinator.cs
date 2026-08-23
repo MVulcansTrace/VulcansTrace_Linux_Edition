@@ -12,10 +12,20 @@ namespace VulcansTrace.Linux.Agent.Scanners;
 internal sealed class ScannerCoordinator
 {
     private readonly IReadOnlyList<IScanner> _scanners;
+    private readonly Func<IReadOnlyList<string>, IFilesystemTraversalProcess>? _traversalProcessFactory;
 
     public ScannerCoordinator(IEnumerable<IScanner> scanners)
+        : this(scanners, traversalProcessFactory: null)
+    {
+    }
+
+    /// <summary>Testable coordinator: injects the traversal process factory.</summary>
+    internal ScannerCoordinator(
+        IEnumerable<IScanner> scanners,
+        Func<IReadOnlyList<string>, IFilesystemTraversalProcess>? traversalProcessFactory)
     {
         _scanners = scanners?.ToList() ?? throw new ArgumentNullException(nameof(scanners));
+        _traversalProcessFactory = traversalProcessFactory;
     }
 
     /// <summary>
@@ -33,8 +43,36 @@ internal sealed class ScannerCoordinator
             ? _scanners
             : _scanners.Where(s => relevantScannerNames.Contains(s.Name, StringComparer.OrdinalIgnoreCase)).ToArray();
 
+        // One shared bounded rootfs traversal per coordinated scan: register every scoped
+        // scanner's sinks first, then start a single find process that fans records into all
+        // of them. This replaces five concurrent full-rootfs sweeps (FilesystemAudit's four
+        // finds plus YARA SUID discovery) that each carried their own silent 60 s clip.
+        var scopedScanners = scanners.OfType<ITraversalScopedScanner>().ToArray();
+        FilesystemTraversalScope? traversalScope = null;
+        if (scopedScanners.Length > 0)
+        {
+            traversalScope = _traversalProcessFactory is null
+                ? new FilesystemTraversalScope(scopedScanners[0].TraversalOptions, ct)
+                : new FilesystemTraversalScope(scopedScanners[0].TraversalOptions, _traversalProcessFactory, ct);
+            foreach (var scopedScanner in scopedScanners)
+            {
+                scopedScanner.RegisterTraversalSinks(traversalScope);
+            }
+
+            traversalScope.Start();
+        }
+
         var scanTasks = scanners.Select(s => RunScannerSafelyAsync(s, builder, ct)).ToArray();
         await Task.WhenAll(scanTasks);
+
+        // The traversal receipt is recorded once, authoritatively, after every scanner has
+        // settled. A non-completed receipt keeps FSYS-001..004 NotApplicable and surfaces a
+        // warning so partial traversals are never presented as a completed audit.
+        if (traversalScope is not null)
+        {
+            var receipt = await traversalScope.Completion;
+            builder.SetFilesystemTraversal(receipt, receipt.IsComplete);
+        }
 
         foreach (var task in scanTasks)
         {

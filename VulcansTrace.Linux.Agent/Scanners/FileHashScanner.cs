@@ -7,19 +7,22 @@ namespace VulcansTrace.Linux.Agent.Scanners;
 /// Computes SHA-256 hashes of security-interesting files discovered on the system.
 /// Targets SUID/SGID binaries, world-writable files, unowned files, and cron scripts.
 /// </summary>
-public sealed class FileHashScanner : IScanner
+public sealed class FileHashScanner : ITraversalScopedScanner
 {
     private const int DefaultMaxOutputChars = 2_097_152; // 2 MiB for hash output
     private static readonly TimeSpan DefaultCommandTimeout = TimeSpan.FromSeconds(120);
     private readonly IThreatIntelStore? _threatIntelStore;
     private readonly TimeSpan _commandTimeout;
     private readonly int _maxOutputChars;
+    private readonly FilesystemTraversalOptions _traversalOptions;
+
+    // Per-scan traversal state; replaced on every RegisterTraversalSinks call.
+    private FilesystemTraversalScope? _activeScope;
+    private HashSet<string>? _traversalFiles;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FileHashScanner"/> class.
     /// </summary>
-    /// <param name="commandTimeout">Maximum runtime for hash commands. Defaults to 120 seconds.</param>
-    /// <param name="maxOutputChars">Maximum captured stdout characters. Defaults to 2 MiB.</param>
     public FileHashScanner(TimeSpan? commandTimeout = null, int maxOutputChars = DefaultMaxOutputChars)
         : this(null, commandTimeout, maxOutputChars)
     {
@@ -31,7 +34,8 @@ public sealed class FileHashScanner : IScanner
     /// <param name="threatIntelStore">Optional threat intel store used to skip hashing when no file hash IOCs are loaded.</param>
     /// <param name="commandTimeout">Maximum runtime for hash commands. Defaults to 120 seconds.</param>
     /// <param name="maxOutputChars">Maximum captured stdout characters. Defaults to 2 MiB.</param>
-    public FileHashScanner(IThreatIntelStore? threatIntelStore, TimeSpan? commandTimeout = null, int maxOutputChars = DefaultMaxOutputChars)
+    /// <param name="traversalOptions">Parameters for the shared traversal path. Defaults to <see cref="FilesystemTraversalOptions.Default"/>.</param>
+    public FileHashScanner(IThreatIntelStore? threatIntelStore, TimeSpan? commandTimeout = null, int maxOutputChars = DefaultMaxOutputChars, FilesystemTraversalOptions? traversalOptions = null)
     {
         _threatIntelStore = threatIntelStore;
         _commandTimeout = commandTimeout ?? DefaultCommandTimeout;
@@ -41,10 +45,30 @@ public sealed class FileHashScanner : IScanner
             throw new ArgumentOutOfRangeException(nameof(maxOutputChars), "Maximum output size must be positive.");
 
         _maxOutputChars = maxOutputChars;
+        _traversalOptions = traversalOptions ?? FilesystemTraversalOptions.Default;
     }
 
     /// <inheritdoc />
     public string Name => "FileHash";
+
+    /// <inheritdoc />
+    public FilesystemTraversalOptions TraversalOptions => _traversalOptions;
+
+    /// <inheritdoc />
+    public void RegisterTraversalSinks(FilesystemTraversalScope scope)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        _traversalFiles = new HashSet<string>(StringComparer.Ordinal);
+        _activeScope = scope;
+        scope.AddSink(record =>
+        {
+            // Parity with the legacy discovery sweeps: SUID/SGID, world-writable, and
+            // unowned regular files are hash targets.
+            if (record.IsRegularFile && (record.IsSuid || record.IsSgid || record.IsWorldWritable || record.IsUnowned))
+                AddTraversalTarget(record.Path);
+        });
+    }
+
 
     /// <inheritdoc />
     public async Task ScanAsync(ScanDataBuilder builder, CancellationToken cancellationToken)
@@ -73,24 +97,51 @@ public sealed class FileHashScanner : IScanner
         var files = new HashSet<string>(StringComparer.Ordinal);
         var warnings = new List<string>();
 
-        // SUID/SGID binaries
-        var suid = await RunFindAsync(new[] { "/", "-xdev", "(", "-perm", "-4000", "-o", "-perm", "-2000", ")", "-type", "f" }, cancellationToken);
-        CollectFiles(suid, files, warnings);
+        if (_activeScope is not null)
+        {
+            // Scoped path: SUID/SGID, world-writable, and unowned targets come from the
+            // audit's single shared bounded traversal; only the small bounded cron sweep
+            // still runs here.
+            var cronScripts = await RunFindAsync(new[] {
+                "/etc/cron.d", "/etc/cron.daily", "/etc/cron.hourly", "/etc/cron.weekly", "/etc/cron.monthly",
+                "-maxdepth", "2", "-type", "f"
+            }, cancellationToken);
+            CollectFiles(cronScripts, files, warnings);
 
-        // World-writable files
-        var ww = await RunFindAsync(new[] { "/", "-xdev", "-type", "f", "-perm", "-002" }, cancellationToken);
-        CollectFiles(ww, files, warnings);
+            var scope = _activeScope;
+            _activeScope = null;
+            var receipt = await scope.Completion.ConfigureAwait(false);
+            foreach (var path in _traversalFiles ?? Enumerable.Empty<string>())
+                files.Add(path);
 
-        // Unowned files
-        var unowned = await RunFindAsync(new[] { "/", "-xdev", "(", "-nouser", "-o", "-nogroup", ")", "-type", "f" }, cancellationToken);
-        CollectFiles(unowned, files, warnings);
+            if (!receipt.IsComplete)
+            {
+                warnings.Add(
+                    $"File hash target discovery incomplete: traversal {receipt.Status} — {receipt.Detail} " +
+                    "Hash coverage may be partial.");
+            }
+        }
+        else
+        {
+            // SUID/SGID binaries
+            var suid = await RunFindAsync(new[] { "/", "-xdev", "(", "-perm", "-4000", "-o", "-perm", "-2000", ")", "-type", "f" }, cancellationToken);
+            CollectFiles(suid, files, warnings);
 
-        // Cron scripts
-        var cronScripts = await RunFindAsync(new[] { 
-            "/etc/cron.d", "/etc/cron.daily", "/etc/cron.hourly", "/etc/cron.weekly", "/etc/cron.monthly",
-            "-maxdepth", "2", "-type", "f"
-        }, cancellationToken);
-        CollectFiles(cronScripts, files, warnings);
+            // World-writable files
+            var ww = await RunFindAsync(new[] { "/", "-xdev", "-type", "f", "-perm", "-002" }, cancellationToken);
+            CollectFiles(ww, files, warnings);
+
+            // Unowned files
+            var unowned = await RunFindAsync(new[] { "/", "-xdev", "(", "-nouser", "-o", "-nogroup", ")", "-type", "f" }, cancellationToken);
+            CollectFiles(unowned, files, warnings);
+
+            // Cron scripts
+            var cronScripts = await RunFindAsync(new[] {
+                "/etc/cron.d", "/etc/cron.daily", "/etc/cron.hourly", "/etc/cron.weekly", "/etc/cron.monthly",
+                "-maxdepth", "2", "-type", "f"
+            }, cancellationToken);
+            CollectFiles(cronScripts, files, warnings);
+        }
 
         if (warnings.Count > 0)
         {
@@ -99,6 +150,11 @@ public sealed class FileHashScanner : IScanner
         }
 
         return files.ToList();
+    }
+
+    private void AddTraversalTarget(string path)
+    {
+        _traversalFiles?.Add(path);
     }
 
     private static void CollectFiles((string? Stdout, string? Stderr, bool Success) result, HashSet<string> files, List<string> warnings)

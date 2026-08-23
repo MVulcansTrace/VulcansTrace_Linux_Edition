@@ -1756,7 +1756,7 @@ public class RuleTests
     public void WorldWritableFileRule_NoFiles_Passes()
     {
         var rule = new WorldWritableFileRule();
-        var data = new ScanData { FilesystemAudits = Array.Empty<FilesystemAuditEntry>() };
+        var data = new ScanData { FilesystemAuditCompleted = true, FilesystemAudits = Array.Empty<FilesystemAuditEntry>() };
 
         var result = rule.Evaluate(data);
 
@@ -1769,6 +1769,7 @@ public class RuleTests
         var rule = new WorldWritableFileRule();
         var data = new ScanData
         {
+            FilesystemAuditCompleted = true,
             FilesystemAudits = new[]
             {
                 new FilesystemAuditEntry { Path = "/opt/app/data.txt", Mode = "666", Owner = "root", Group = "root", AuditCategory = "WorldWritableFile" }
@@ -1787,6 +1788,7 @@ public class RuleTests
         var rule = new UnexpectedSuidSgidRule();
         var data = new ScanData
         {
+            FilesystemAuditCompleted = true,
             FilesystemAudits = new[]
             {
                 new FilesystemAuditEntry { Path = "/usr/bin/sudo", Mode = "4755", Owner = "root", Group = "root", AuditCategory = "SuidBinary" },
@@ -1805,6 +1807,7 @@ public class RuleTests
         var rule = new UnexpectedSuidSgidRule();
         var data = new ScanData
         {
+            FilesystemAuditCompleted = true,
             FilesystemAudits = new[]
             {
                 new FilesystemAuditEntry { Path = "/usr/bin/sudo", Mode = "4755", Owner = "root", Group = "root", AuditCategory = "SuidBinary" },
@@ -1822,7 +1825,7 @@ public class RuleTests
     public void UnownedFileRule_None_Passes()
     {
         var rule = new UnownedFileRule();
-        var data = new ScanData { FilesystemAudits = Array.Empty<FilesystemAuditEntry>() };
+        var data = new ScanData { FilesystemAuditCompleted = true, FilesystemAudits = Array.Empty<FilesystemAuditEntry>() };
 
         var result = rule.Evaluate(data);
 
@@ -1835,6 +1838,7 @@ public class RuleTests
         var rule = new UnownedFileRule();
         var data = new ScanData
         {
+            FilesystemAuditCompleted = true,
             FilesystemAudits = new[]
             {
                 new FilesystemAuditEntry { Path = "/opt/orphan.log", Mode = "644", Owner = "9999", Group = "9999", AuditCategory = "UnownedFile" }
@@ -1851,7 +1855,7 @@ public class RuleTests
     public void WorldWritableDirNoStickyRule_None_Passes()
     {
         var rule = new WorldWritableDirNoStickyRule();
-        var data = new ScanData { FilesystemAudits = Array.Empty<FilesystemAuditEntry>() };
+        var data = new ScanData { FilesystemAuditCompleted = true, FilesystemAudits = Array.Empty<FilesystemAuditEntry>() };
 
         var result = rule.Evaluate(data);
 
@@ -1864,6 +1868,7 @@ public class RuleTests
         var rule = new WorldWritableDirNoStickyRule();
         var data = new ScanData
         {
+            FilesystemAuditCompleted = true,
             FilesystemAudits = new[]
             {
                 new FilesystemAuditEntry { Path = "/opt/shared", Mode = "777", Owner = "root", Group = "root", AuditCategory = "WorldWritableDirNoSticky" }
@@ -1911,15 +1916,52 @@ public class RuleTests
     }
 
     [Fact]
-    public void FilesystemAuditRules_MissingData_Passes()
+    public void FilesystemAuditRules_CompleteTraversal_EmptyEntries_Pass()
     {
-        var data = new ScanData { FilesystemAudits = Array.Empty<FilesystemAuditEntry>(), TmpMountOptions = string.Empty };
+        var data = new ScanData
+        {
+            FilesystemAuditCompleted = true,
+            FilesystemAudits = Array.Empty<FilesystemAuditEntry>(),
+            TmpMountOptions = string.Empty
+        };
 
         Assert.True(new WorldWritableFileRule().Evaluate(data).Passed);
         Assert.True(new UnexpectedSuidSgidRule().Evaluate(data).Passed);
         Assert.True(new UnownedFileRule().Evaluate(data).Passed);
         Assert.True(new WorldWritableDirNoStickyRule().Evaluate(data).Passed);
         Assert.True(new TmpHardeningRule().Evaluate(data).Passed);
+    }
+
+    [Fact]
+    public void FilesystemAuditRules_IncompleteTraversal_NotApplicable_EvenWithFindings()
+    {
+        // The core truthfulness contract: entries discovered before a traversal stopped early
+        // are real and still surfaced, but the rules must never claim a pass on partial data —
+        // not even "no findings", and not even when some findings were already found.
+        var data = new ScanData
+        {
+            FilesystemAuditCompleted = false,
+            FilesystemAudits = new[]
+            {
+                new FilesystemAuditEntry { Path = "/opt/app/data.txt", Mode = "666", Owner = "root", Group = "root", AuditCategory = "WorldWritableFile" }
+            }
+        };
+
+        Assert.Equal(RuleStatus.NotApplicable, new WorldWritableFileRule().Evaluate(data).Status);
+        Assert.Equal(RuleStatus.NotApplicable, new UnexpectedSuidSgidRule().Evaluate(data).Status);
+        Assert.Equal(RuleStatus.NotApplicable, new UnownedFileRule().Evaluate(data).Status);
+        Assert.Equal(RuleStatus.NotApplicable, new WorldWritableDirNoStickyRule().Evaluate(data).Status);
+    }
+
+    [Fact]
+    public void FilesystemAuditRules_NoTraversalReceipt_DefaultsToNotApplicable()
+    {
+        // ScanData built without a coordinated traversal (legacy/unit paths) defaults to
+        // incomplete, mirroring YaraScanCompleted: absence of proof is not a pass.
+        var data = new ScanData { FilesystemAudits = Array.Empty<FilesystemAuditEntry>() };
+
+        Assert.Equal(RuleStatus.NotApplicable, new WorldWritableFileRule().Evaluate(data).Status);
+        Assert.Equal(RuleStatus.NotApplicable, new UnexpectedSuidSgidRule().Evaluate(data).Status);
     }
 
     // =====================================================================

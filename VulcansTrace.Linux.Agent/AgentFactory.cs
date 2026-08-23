@@ -90,6 +90,26 @@ public static class AgentFactory
         var analyzer = new SentryAnalyzer(logNormalizer, profileProvider, baselineDetectors, linuxDetectors, advancedDetectors, riskEscalator, logSink);
 
         var hasher = new IntegrityHasher();
+
+        // One shared bounded rootfs traversal policy for every scoped scanner: exclusions from
+        // the operator-managed scan-exclusions.txt (generated evidence trees pruned at the
+        // source), one deadline, one record budget. All scoped scanners receive the same
+        // options instance so the coordinator's single traversal is policy-consistent.
+        if (FilesystemTraversalPolicy.TryLoad(configDirectory, out var traversalExclusions, out var traversalPolicyWarnings))
+        {
+            logSink.Write(LogLevel.Info, $"Filesystem traversal exclusions loaded: {traversalExclusions.Count} prefix(es).");
+        }
+
+        foreach (var policyWarning in traversalPolicyWarnings)
+        {
+            logSink.Write(LogLevel.Warning, policyWarning);
+        }
+
+        var traversalOptions = new FilesystemTraversalOptions(
+            deadline: null,
+            recordBudget: null,
+            excludedPrefixes: traversalExclusions);
+
         var csvFormatter = new CsvFormatter();
         var markdownFormatter = new MarkdownFormatter();
         var htmlFormatter = new HtmlFormatter();
@@ -113,8 +133,8 @@ public static class AgentFactory
             new NetworkScanner(),
             new SshConfigScanner(),
             new FilePermissionScanner(),
-            new FilesystemAuditScanner(),
-            new FileHashScanner(threatIntelStore),
+            new FilesystemAuditScanner(traversalOptions: traversalOptions),
+            new FileHashScanner(threatIntelStore, traversalOptions: traversalOptions),
             new KernelHardeningScanner(),
             new UserAccountScanner(),
             new LoggingAuditScanner(),
@@ -128,8 +148,8 @@ public static class AgentFactory
             new KubernetesScanner(),
             new YaraScanner(
                 engine: null,
-                customRulesDirectory: Path.Combine(VulcansTraceConfig.GetDirectory(configDirectory), "yara")),
-            new ProcessRuntimeScanner()
+                customRulesDirectory: Path.Combine(VulcansTraceConfig.GetDirectory(configDirectory), "yara"),
+                traversalOptions: traversalOptions),
         };
 
         var doctorService = new DoctorService(scanners);

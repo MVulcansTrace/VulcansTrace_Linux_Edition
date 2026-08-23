@@ -5,7 +5,47 @@ current analysis profiles (Low, Medium, High), including the detectors they
 enable and the thresholds they use. It is intended as a concise portfolio
 reference and a technical verification checklist.
 
-Last updated: 2026-07-26
+
+Last updated: 2026-08-23 (filesystem-audit truthfulness; see below)
+
+### Filesystem Audit — Shared Bounded Traversal and Completeness Receipts
+
+The audit's filesystem sweep was rebuilt for truthfulness and cost. Previously each audit ran
+**five concurrent full-rootfs `find` sweeps** (FilesystemAudit's world-writable files, SUID/SGID,
+unowned files, world-writable dirs — plus YARA's own SUID discovery; three more when file-hash
+IOCs were loaded), each with an independent 60 s timeout. On a cold metadata cache each sweep
+hit that timeout, `ScannerCommandRunner` returned the partial stdout, and the scanners parsed
+it into findings — a clipped audit was presented as complete. On this qualification host the
+root filesystem carries ~668k files, ~20% of them the computer-use harness's own generated
+evidence.
+
+- **One shared bounded traversal** — `ScannerCoordinator` now creates a single
+  `FilesystemTraversalScope` per coordinated scan (`find / -xdev -printf '%y|%M|%U|%u|%G|%g|%p'`
+  with pruned exclusions) and fans every parsed record out to the FilesystemAudit, FileHash,
+  and Yara scanners before starting the process. One traversal, one deadline (default 120 s),
+  one record budget (default 2,000,000).
+- **Completeness receipts, never partial-as-success** — the traversal terminates in exactly one
+  of `completed / bounded / timed_out / cancelled / partial / failed`, recorded on `ScanData`
+  as a `FilesystemTraversalReceipt` (records examined, duration, exclusions, permission-limited
+  flag, malformed-line count). A non-completed traversal adds an explicit
+  `Filesystem audit incomplete` warning, marks the `find-*` capabilities unavailable, and FSYS-001
+  through FSYS-004 return **NotApplicable** instead of Pass — mirroring the existing
+  `YaraScanCompleted` contract — because partial data cannot prove absence.
+- **Operator-managed exclusions** — `~/.config/VulcansTrace/scan-exclusions.txt` (one absolute
+  path prefix per line, `#` comments) prunes generated evidence trees at the source so they
+  stop consuming the traversal budget. The effective prefix list rides on every receipt.
+- **Symbolic-mode parsing** — GNU find's `%m` omits the setuid/setgid/sticky bits (a setuid
+  `mount` prints `755`), so the traversal emits symbolic `%M` (`-rwsr-xr-x`) and converts to
+  `stat %a`-compatible numeric modes in-process; unowned detection uses find's numeric-fallback
+  name/ID comparison.
+- Standalone scanner invocations (unit tests, direct calls) keep the legacy per-category find
+  path; the scoped path is active exactly when `ScannerCoordinator` runs the scan.
+
+**Validation:** 30 focused tests in `VulcansTrace.Linux.Tests/Agent/Scanners/FilesystemTraversalTests.cs`
+(record parsing/predicates, prune-argument construction, all six receipt terminal states,
+exclusion policy loading, scoped classification parity for all four categories, coordinator
+fan-out/subsetting/receipt recording, YARA and FileHash scoped discovery) plus the updated
+FSYS rule contract tests in `RuleTests.cs` (incomplete ⇒ NotApplicable even with findings).
 
 ### Live Computer-Use Output and Dialog Verification
 

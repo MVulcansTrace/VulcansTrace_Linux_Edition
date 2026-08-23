@@ -26,6 +26,10 @@ public class TestApp : Application
     public override void Initialize()
     {
         Styles.Add(new FluentTheme());
+        Styles.Add(new global::Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://VulcansTrace.Linux.Tests/TestApp.axaml"))
+        {
+            Source = new Uri("avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml")
+        });
         Resources["SeverityToBrushConverter"] = new SeverityToBrushConverter();
         base.Initialize();
     }

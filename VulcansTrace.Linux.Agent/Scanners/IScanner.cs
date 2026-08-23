@@ -61,6 +61,9 @@ public sealed class ScanDataBuilder
     private bool _kubernetesInventoryCollected;
     private bool _kubernetesInventoryComplete;
     private bool _yaraScanCompleted;
+    private FilesystemTraversalReceipt? _filesystemTraversal;
+    private bool _filesystemAuditCompleted;
+
 
     public string FirewallRaw
     {
@@ -237,6 +240,15 @@ public sealed class ScanDataBuilder
     {
         lock (_lock) { _yaraScanCompleted = completed; }
     }
+    public void SetFilesystemTraversal(FilesystemTraversalReceipt? receipt, bool auditCompleted)
+    {
+        lock (_lock)
+        {
+            _filesystemTraversal = receipt;
+            _filesystemAuditCompleted = auditCompleted;
+        }
+    }
+
 
     public void AddProcessRuntime(ProcessRuntimeEntry entry)
     {
@@ -284,6 +296,8 @@ public sealed class ScanDataBuilder
                 KubernetesInventoryComplete = _kubernetesInventoryComplete,
                 YaraMatches = _yaraMatches.ToArray(),
                 YaraScanCompleted = _yaraScanCompleted,
+                FilesystemTraversal = _filesystemTraversal,
+                FilesystemAuditCompleted = _filesystemAuditCompleted,
                 ProcessRuntimes = _processRuntimes.ToArray()
             };
         }

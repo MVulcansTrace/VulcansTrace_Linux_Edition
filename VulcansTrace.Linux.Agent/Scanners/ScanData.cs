@@ -152,6 +152,21 @@ public sealed record ScanData
     public bool YaraScanCompleted { get; init; }
 
     /// <summary>
+    /// Completeness receipt for the shared rootfs traversal feeding the filesystem audit,
+    /// file-hash target discovery, and YARA SUID discovery. Null when no coordinated
+    /// traversal ran (for example scanner-unit tests using the legacy per-scanner path).
+    /// </summary>
+    public FilesystemTraversalReceipt? FilesystemTraversal { get; init; }
+
+    /// <summary>
+    /// True only when the filesystem audit's traversal completed. Partial, bounded,
+    /// timed-out, or cancelled traversals can still surface found entries, but cannot
+    /// prove that no world-writable/SUID/unowned entries exist, so the FSYS rules
+    /// must not report a pass on that data.
+    /// </summary>
+    public bool FilesystemAuditCompleted { get; init; }
+
+    /// <summary>
     /// True when at least one firewall backend returned a readable ruleset response, including a
     /// successful empty response that proves no active rules were configured.
     /// </summary>

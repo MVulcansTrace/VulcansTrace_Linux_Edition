@@ -8,7 +8,7 @@ namespace VulcansTrace.Linux.Agent.Scanners;
 /// Scans security-interesting files and running process executables with YARA rules.
 /// Targets: SUID/SGID binaries, /proc/&lt;pid&gt;/exe, and cron script directories.
 /// </summary>
-public sealed partial class YaraScanner : IScanner
+public sealed partial class YaraScanner : ITraversalScopedScanner
 {
     private const int DefaultMaxOutputChars = 1_048_576;
     private static readonly TimeSpan DefaultCommandTimeout = TimeSpan.FromSeconds(60);
@@ -20,6 +20,12 @@ public sealed partial class YaraScanner : IScanner
     private readonly string _customRulesDirectory;
     private readonly Func<string, string[], CancellationToken, Task<(string? Stdout, string? Stderr, bool Success)>> _commandRunner;
     private readonly Func<ScanDataBuilder, CancellationToken, Task<List<YaraScanTarget>>>? _targetDiscoveryOverride;
+    private readonly FilesystemTraversalOptions _traversalOptions;
+
+    // Per-scan traversal state; replaced on every RegisterTraversalSinks call. The sink runs
+    // on the traversal reader task and is consumed only after awaiting scope completion.
+    private FilesystemTraversalScope? _activeScope;
+    private List<string>? _traversalSuidTargets;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="YaraScanner"/> class.
@@ -36,13 +42,15 @@ public sealed partial class YaraScanner : IScanner
     /// <param name="commandTimeout">Timeout for target-discovery commands such as find.</param>
     /// <param name="maxOutputChars">Maximum captured output characters for discovery commands.</param>
     /// <param name="customRulesDirectory">Directory containing optional custom .yar files.</param>
+    /// <param name="traversalOptions">Parameters for the shared traversal path. Defaults to <see cref="FilesystemTraversalOptions.Default"/>.</param>
     internal YaraScanner(
         IYaraEngine? engine,
         TimeSpan? commandTimeout = null,
         int maxOutputChars = DefaultMaxOutputChars,
         string? customRulesDirectory = null,
         Func<string, string[], CancellationToken, Task<(string? Stdout, string? Stderr, bool Success)>>? commandRunner = null,
-        Func<ScanDataBuilder, CancellationToken, Task<List<YaraScanTarget>>>? targetDiscoveryOverride = null)
+        Func<ScanDataBuilder, CancellationToken, Task<List<YaraScanTarget>>>? targetDiscoveryOverride = null,
+        FilesystemTraversalOptions? traversalOptions = null)
     {
         _engine = engine ?? new LibyaraEngine();
         _commandTimeout = commandTimeout ?? DefaultCommandTimeout;
@@ -55,6 +63,7 @@ public sealed partial class YaraScanner : IScanner
         _customRulesDirectory = customRulesDirectory ?? GetDefaultCustomRulesDirectory();
         _commandRunner = commandRunner ?? RunScannerCommandAsync;
         _targetDiscoveryOverride = targetDiscoveryOverride;
+        _traversalOptions = traversalOptions ?? FilesystemTraversalOptions.Default;
     }
 
     /// <summary>Resolved directory used for optional custom .yar rules.</summary>
@@ -62,6 +71,23 @@ public sealed partial class YaraScanner : IScanner
 
     /// <inheritdoc />
     public string Name => "Yara";
+
+    /// <inheritdoc />
+    public FilesystemTraversalOptions TraversalOptions => _traversalOptions;
+
+    /// <inheritdoc />
+    public void RegisterTraversalSinks(FilesystemTraversalScope scope)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        _traversalSuidTargets = new List<string>();
+        _activeScope = scope;
+        scope.AddSink(record =>
+        {
+            if (record.IsRegularFile && (record.IsSuid || record.IsSgid))
+                _traversalSuidTargets!.Add(record.Path);
+        });
+    }
+
 
     /// <inheritdoc />
     public async Task ScanAsync(ScanDataBuilder builder, CancellationToken cancellationToken)
@@ -310,7 +336,9 @@ public sealed partial class YaraScanner : IScanner
                 Complete: true);
         }
 
-        var suidSgid = await DiscoverSuidSgidBinariesWithStatusAsync(builder, cancellationToken);
+        var suidSgid = _activeScope is not null
+            ? await CollectSuidSgidTargetsFromTraversalAsync(builder).ConfigureAwait(false)
+            : await DiscoverSuidSgidBinariesWithStatusAsync(builder, cancellationToken).ConfigureAwait(false);
         targets.AddRange(suidSgid.Targets);
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -372,6 +400,40 @@ public sealed partial class YaraScanner : IScanner
         }
 
         return new YaraTargetDiscoveryResult(targets, Complete: success);
+    }
+
+    /// <summary>
+    /// Scoped path: SUID/SGID targets come from the audit's shared bounded traversal, and the
+    /// discovery is complete only when that traversal completed.
+    /// </summary>
+    private async Task<YaraTargetDiscoveryResult> CollectSuidSgidTargetsFromTraversalAsync(ScanDataBuilder builder)
+    {
+        var scope = _activeScope!;
+        _activeScope = null;
+        var receipt = await scope.Completion.ConfigureAwait(false);
+
+        var targets = new List<YaraScanTarget>();
+        foreach (var path in _traversalSuidTargets ?? new List<string>())
+        {
+            if (File.Exists(path))
+            {
+                targets.Add(new YaraScanTarget(path, "SuidBinary", DisplayPath: path));
+            }
+        }
+
+        if (!receipt.IsComplete)
+        {
+            builder.AddWarning($"YARA SUID/SGID discovery warning: shared traversal {receipt.Status} — {receipt.Detail}");
+            builder.AddCapability(new DataSourceCapability
+            {
+                SourceName = "yara-suid-sgid",
+                Status = CapabilityStatus.PermissionLimited,
+                Detail = "SUID/SGID discovery returned partial results (shared traversal incomplete).",
+                Command = receipt.Command
+            });
+        }
+
+        return new YaraTargetDiscoveryResult(targets, Complete: receipt.IsComplete);
     }
 
     internal static List<YaraScanTarget> DiscoverRunningProcessExecutables(string procRoot = "/proc")

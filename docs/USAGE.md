@@ -175,6 +175,48 @@ The agent reads local host state through Linux tools such as `iptables`, `nft`, 
 
 For the full capability list and limitations, see [Security Agent](SECURITY_AGENT.md).
 
+## Filesystem Audit Traversal, Exclusions, and Completeness
+
+Every audit runs **one shared bounded rootfs traversal** (`find / -xdev -printf ...`) that feeds
+the filesystem-audit categories (world-writable files, SUID/SGID binaries, unowned files,
+world-writable directories without sticky bit), file-hash target discovery, and YARA SUID/SGID
+discovery. Previously these were five concurrent full-rootfs `find` sweeps, each with its own
+60 s timeout that silently clipped to partial results presented as a completed audit.
+
+The traversal is bounded by a deadline (default 120 s) and a record budget (default 2,000,000),
+and produces an explicit **completeness receipt** with one of six statuses: `completed`,
+`bounded`, `timed_out`, `cancelled`, `partial`, or `failed`. When the traversal does not
+complete, the audit:
+
+- still surfaces every entry it genuinely found (those findings are real),
+- adds a `Filesystem audit incomplete: ...` warning naming the terminal state,
+- marks the `find-*` data sources unavailable, and
+- reports FSYS-001 through FSYS-004 as **not applicable** instead of pass, because partial
+  data cannot prove the absence of world-writable/SUID/unowned entries.
+
+### Traversal Exclusions (`scan-exclusions.txt`)
+
+Large generated trees on the same root filesystem (another tool's evidence or campaign output,
+build caches, dataset directories) can dominate the traversal cost without adding audit value.
+Exclude them by prefix in `~/.config/VulcansTrace/scan-exclusions.txt` (or
+`$XDG_CONFIG_HOME/VulcansTrace/scan-exclusions.txt`):
+
+```text
+# one absolute path prefix per line; '#' starts a comment
+/home/op/harness/results
+/home/op/harness/state
+/var/cache/huge-dataset
+```
+
+Excluded subtrees are **pruned** — never visited at all — so they stop consuming the traversal
+deadline. Lines must be absolute paths; trailing slashes are normalized; the filesystem root
+itself is rejected; at most 256 prefixes are honored. Excluding a path is an audit-scope
+decision: findings inside excluded trees are not reported, and the receipt's
+`ExcludedPrefixes` list records exactly what was skipped.
+
+The exclusion list is read when the agent is created (warnings about invalid lines go to the
+diagnostics log), and the effective list is carried on every audit's traversal receipt.
+
 ## Recurring Audit Scheduling
 
 VulcansTrace supports automatic recurring audits through the system `crontab`. Schedules can be created and managed from both the GUI and the headless CLI. Every CLI command also accepts the global flag `--config-dir <dir>` to override the default config directory (resolved from `XDG_CONFIG_HOME` or `~/.config/VulcansTrace`).

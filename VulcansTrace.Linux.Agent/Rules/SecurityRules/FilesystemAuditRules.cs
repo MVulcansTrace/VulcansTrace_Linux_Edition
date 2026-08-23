@@ -39,6 +39,9 @@ public sealed class WorldWritableFileRule : IRule
 
     public RuleResult Evaluate(ScanData data)
     {
+        if (!data.FilesystemAuditCompleted)
+            return RuleResult.NotApplicable(Id, Category, Id, Description, CisMappings, MitreTechniques);
+
         var entries = data.FilesystemAudits
             .Where(e => e.AuditCategory == "WorldWritableFile")
             .OrderBy(e => e.Path, StringComparer.Ordinal)
@@ -136,6 +139,9 @@ public sealed class UnexpectedSuidSgidRule : IRule
 
     public RuleResult Evaluate(ScanData data)
     {
+        if (!data.FilesystemAuditCompleted)
+            return RuleResult.NotApplicable(Id, Category, Id, Description, CisMappings, MitreTechniques);
+
         var entries = data.FilesystemAudits
             .Where(e => e.AuditCategory is "SuidBinary" or "SgidBinary" or "SuidSgidBinary")
             .OrderBy(e => e.Path, StringComparer.Ordinal)
@@ -193,6 +199,9 @@ public sealed class UnownedFileRule : IRule
 
     public RuleResult Evaluate(ScanData data)
     {
+        if (!data.FilesystemAuditCompleted)
+            return RuleResult.NotApplicable(Id, Category, Id, Description, CisMappings, MitreTechniques);
+
         var entries = data.FilesystemAudits
             .Where(e => e.AuditCategory == "UnownedFile")
             .OrderBy(e => e.Path, StringComparer.Ordinal)
@@ -241,6 +250,9 @@ public sealed class WorldWritableDirNoStickyRule : IRule
 
     public RuleResult Evaluate(ScanData data)
     {
+        if (!data.FilesystemAuditCompleted)
+            return RuleResult.NotApplicable(Id, Category, Id, Description, CisMappings, MitreTechniques);
+
         var entries = data.FilesystemAudits
             .Where(e => e.AuditCategory == "WorldWritableDirNoSticky")
             .OrderBy(e => e.Path, StringComparer.Ordinal)
