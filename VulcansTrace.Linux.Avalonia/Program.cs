@@ -32,6 +32,12 @@ class Program
             // xdg-desktop-portal's process, which the Computer-Use harness
             // cannot observe or drive.
             .With(new X11PlatformOptions { UseDBusFilePicker = false })
+            // Avalonia 12.0.5 leaves the UI dispatcher on a private stopwatch
+            // after the X11 platform replaces its implementation; the two
+            // clocks disagree by the platform-init JIT time and the X11 loop
+            // busy-spins for that long on every timer tick. See
+            // DispatcherClockFix.
+            .AfterPlatformServicesSetup(_ => DispatcherClockFix.Apply())
             .WithInterFont()
             .LogToTrace();
 }

@@ -6,7 +6,41 @@ enable and the thresholds they use. It is intended as a concise portfolio
 reference and a technical verification checklist.
 
 
-Last updated: 2026-08-23 (filesystem-audit truthfulness; see below)
+Last updated: 2026-09-08 (X11 main-loop CPU spin; see below)
+
+### X11 Main Loop — Dispatcher Clock Skew Spin (Avalonia 12.0.5)
+
+**Symptom.** In roughly half of launches the UI thread sat at 50–100% CPU for
+the life of the process while the app stayed functional. AT-SPI calls, which
+wait on the UI thread, ran 5–15x slower: a full accessibility walk took >30 s
+instead of 2–6 s, so the Computer-Use harness saw 26 s `attach` calls and
+`find` deadline failures. The "healthy" launches were the same defect at a
+smaller magnitude (~12% CPU, 280k `recvmsg`/s on the main thread).
+
+**Root cause (Avalonia, not app code).** `Dispatcher.UIThread` is created
+inside `Dispatcher.InitializeUIThreadDispatcher` with a `null`
+implementation, so its `_timeProvider` binds to a private `Stopwatch`
+started at that instant; `ReplaceImplementation` then installs the X11
+`IDispatcherImpl` but never rebinds the provider. `X11PlatformThreading`
+has its own stopwatch, started earlier in its field initializer. The gap is
+the JIT/type-load time between the two lines: measured 3 ms on an idle host
+and 15–26 ms on a busy one (heap dumps of both stopwatches'
+`_startTimeStamp`). With the dispatcher clock behind the loop clock, every
+armed timer is already due for `RunLoop` but not yet due for the
+dispatcher, so `RunLoop` takes its `continue` fast path (XFlush + XPending,
+~2.5 M `recvmsg`/s) until the dispatcher clock catches up. The permanent
+16 ms `MediaContext` timer therefore burns gap/16 of a core, and a flat 100%
+once the gap exceeds the interval.
+
+**Fix.** `DispatcherClockFix.Apply()` runs from
+`AppBuilder.AfterPlatformServicesSetup` and rebinds the dispatcher's time
+provider to the platform implementation's `Now` — what the constructor does
+when given an implementation up front. Verified: 6/6 launches from the
+previously always-spinning launcher at 0% CPU with ~110 voluntary context
+switches/s on the main thread (blocking each tick); the dispatcher's
+provider target is `X11PlatformThreading`; harness `attach` 5.5–6.6 s and
+fresh `find` 0.9–1.1 s. Remove once Avalonia's `ReplaceImplementation`
+refreshes the provider itself.
 
 ### Filesystem Audit — Shared Bounded Traversal and Completeness Receipts
 
