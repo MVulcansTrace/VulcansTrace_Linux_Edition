@@ -133,6 +133,21 @@ public sealed class AgentViewModel : ViewModelBase, IDisposable
     /// <summary>Gets the contextual label shown beside the stable suggestion action.</summary>
     public string LatestSuggestedFollowUpLabel => LatestSuggestedFollowUp?.Label ?? string.Empty;
 
+    /// <summary>
+    /// Gets the accessible name of the newest user message. Chat bubbles added after
+    /// Avalonia's initial tree sync never receive automation peers on Linux/AT-SPI,
+    /// so AgentView mirrors these strings into hidden TextBlocks whose own text is
+    /// what the peer reports as the accessible name.
+    /// </summary>
+    public string LatestUserMessageText => Messages
+        .LastOrDefault(message => message.IsUser)
+        ?.AutomationName ?? string.Empty;
+
+    /// <summary>Gets the accessible name of the newest completed agent message.</summary>
+    public string LatestAgentMessageText => Messages
+        .LastOrDefault(message => !message.IsUser && !message.IsStreaming)
+        ?.AutomationName ?? string.Empty;
+
     /// <summary>Gets the filtered slash-command palette items.</summary>
     public ObservableCollection<SlashCommandItem> FilteredSlashCommands { get; } = new();
 
@@ -2904,6 +2919,8 @@ public sealed class AgentViewModel : ViewModelBase, IDisposable
             UpdateHasNoSearchMatches();
             OnPropertyChanged(nameof(LatestPinnableMessage));
             OnPropertyChanged(nameof(HasLatestPinnableMessage));
+            OnPropertyChanged(nameof(LatestUserMessageText));
+            OnPropertyChanged(nameof(LatestAgentMessageText));
             RefreshLatestSuggestedFollowUp();
         };
     }
@@ -2964,6 +2981,15 @@ public sealed class AgentViewModel : ViewModelBase, IDisposable
         {
             OnPropertyChanged(nameof(LatestPinnableMessage));
             OnPropertyChanged(nameof(HasLatestPinnableMessage));
+        }
+
+        // A message's accessible name changes when its text, streaming state, or
+        // role changes (FlushStreaming included), so the latest-message mirrors
+        // that AgentView exposes to AT-SPI must be re-raised alongside it.
+        if (e.PropertyName == nameof(AgentMessageViewModel.AutomationName))
+        {
+            OnPropertyChanged(nameof(LatestUserMessageText));
+            OnPropertyChanged(nameof(LatestAgentMessageText));
         }
 
         if (e.PropertyName is nameof(AgentMessageViewModel.Suggestions)

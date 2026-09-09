@@ -713,6 +713,29 @@
               </DataTemplate>
             </ListBox.DataTemplates>
           </ListBox>
+          <!-- Accessibility mirrors for the chat transcript: bubbles added after
+               Avalonia's initial tree sync never receive automation peers on
+               Linux/AT-SPI (docs/UI_V2_WIREFRAME.md), so the newest user/agent
+               message names ride the TextBlocks' own text (the automation peer
+               reports Text as the accessible name; AutomationProperties.* does
+               not reach AT-SPI on Avalonia/Linux). Effectively invisible: 1px,
+               transparent text. -->
+          <TextBlock Grid.Row="3"
+                     AutomationProperties.AutomationId="LatestAgentMessageNode"
+                     Text="{Binding LatestAgentMessageText, Mode=OneWay}"
+                     Foreground="Transparent"
+                     FontSize="1"
+                     Height="1"
+                     IsHitTestVisible="False"
+                     Focusable="False"/>
+          <TextBlock Grid.Row="3"
+                     AutomationProperties.AutomationId="LatestUserMessageNode"
+                     Text="{Binding LatestUserMessageText, Mode=OneWay}"
+                     Foreground="Transparent"
+                     FontSize="1"
+                     Height="1"
+                     IsHitTestVisible="False"
+                     Focusable="False"/>
           <!-- Typing indicator -->
           <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0"
                       IsVisible="{Binding IsBusy}">
