@@ -73,6 +73,34 @@ public sealed class MarkdownInlinesConverter : IValueConverter
         return inlines;
     }
 
+    // Plain-text projection of the same grammar, in the order the parser applies
+    // it: code spans and links first (their contents are literal), then bold,
+    // then single-asterisk italic. Underscore is not italic here either.
+    private static readonly Regex PlainBoldPattern = new(@"\*\*(.+?)\*\*", RegexOptions.Compiled);
+    // Italic mirrors IsItalicOpenBoundary / IsItalicCloseBoundary: opens at the
+    // start or after whitespace, closes before whitespace, end, or sentence
+    // punctuation; never adjacent to a second asterisk.
+    private static readonly Regex PlainItalicPattern = new(
+        @"(?<=^|\s)\*(?!\*)([^*\n]+?)(?<!\*)\*(?=$|\s|[.,;:!?])",
+        RegexOptions.Compiled);
+
+    /// <summary>
+    /// Returns the text a reader sees: markdown markers this converter renders
+    /// (bold, italic, inline code, links) are removed and their content kept.
+    /// Accessible names carry this, not the markdown source.
+    /// </summary>
+    public static string ToPlainText(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return string.Empty;
+
+        var plain = InlineCodePattern.Replace(text, "$1");
+        plain = LinkPattern.Replace(plain, "$1");
+        plain = PlainBoldPattern.Replace(plain, "$1");
+        plain = PlainItalicPattern.Replace(plain, "$1");
+        return plain;
+    }
+
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         throw new NotSupportedException();

@@ -343,7 +343,9 @@ public class AgentMessageViewModel : ViewModelBase
     /// <summary>Gets whether the timestamp should be shown on the message bubble.</summary>
     public bool ShowTimestamp => _timestamp != DateTime.MinValue;
 
-    /// <summary>Gets a screen-reader-friendly name for this message bubble.</summary>
+    /// <summary>Gets a screen-reader-friendly name for this message bubble: the
+    /// rendered text, not its markdown source (W22 fresh-use passes 3-4 searched
+    /// for "PROC-001 is currently passing" and missed "**PROC-001** is …").</summary>
     public string AutomationName
     {
         get
@@ -351,7 +353,7 @@ public class AgentMessageViewModel : ViewModelBase
             var text = _isStreaming && !string.IsNullOrEmpty(_streamingFinalText)
                 ? _streamingFinalText
                 : _text;
-            return $"{(IsUser ? "You" : "VulcansTrace")}{(ShowTimestamp ? $" at {FormattedTimestamp}" : "")}: {text}";
+            return $"{(IsUser ? "You" : "VulcansTrace")}{(ShowTimestamp ? $" at {FormattedTimestamp}" : "")}: {Converters.MarkdownInlinesConverter.ToPlainText(text)}";
         }
     }
 

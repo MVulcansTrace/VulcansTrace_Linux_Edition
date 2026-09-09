@@ -274,6 +274,28 @@ public class MarkdownInlinesConverterTests
         Assert.Equal(" more", Assert.IsType<Run>(children[2]).Text);
     }
 
+    [Theory]
+    [InlineData("**PROC-001** is currently passing", "PROC-001 is currently passing")]
+    [InlineData("run `sudo audit` now", "run sudo audit now")]
+    [InlineData("see [the docs](https://example.com/x) first", "see the docs first")]
+    [InlineData("*emphasis* and file_name.txt", "emphasis and file_name.txt")]
+    [InlineData("a*b*c stays literal", "a*b*c stays literal")]
+    [InlineData("*bold **inside** italic*", "bold inside italic")]
+    [InlineData("", "")]
+    public void ToPlainText_RemovesRenderedMarkersOnly(string markdown, string expected)
+    {
+        Assert.Equal(expected, MarkdownInlinesConverter.ToPlainText(markdown));
+    }
+
+    [AvaloniaFact]
+    public void AutomationName_CarriesRenderedText_NotMarkdownSource()
+    {
+        var message = new AgentMessageViewModel { Text = "**PROC-001** is currently passing" };
+
+        Assert.EndsWith(": PROC-001 is currently passing", message.AutomationName);
+        Assert.DoesNotContain("**", message.AutomationName);
+    }
+
     private IEnumerable<Inline> Convert(string text)
     {
         var result = _converter.Convert(text, typeof(object), null, CultureInfo.InvariantCulture);
