@@ -21,7 +21,7 @@
 
     <!-- Empty state: the last analysis had no raw log (e.g. an agent audit) or none has run. -->
     <TextBlock Grid.Row="1"
-               Text="No raw log available — paste a firewall log and analyze to populate this view."
+               Text="No raw log available — paste a firewall log into the Agent page and run it to populate this view."
                IsVisible="{Binding !HasRawLog}"
                AutomationProperties.AutomationId="LogsEmptyState"
                AutomationProperties.Name="Logs empty state"

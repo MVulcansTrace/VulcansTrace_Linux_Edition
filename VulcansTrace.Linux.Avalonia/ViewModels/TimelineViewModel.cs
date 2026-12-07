@@ -67,7 +67,7 @@ public class TimelineViewModel : ViewModelBase
     /// <summary>Gets the description shown when the timeline has no entries.</summary>
     public string EmptyStateDescription => HasLoadedAnalysis
         ? "The last run completed, but no findings had usable time ranges to place on the trace map."
-        : "Paste a firewall log and click Analyze to build a trace map.";
+        : "Paste a firewall log into the Agent page and run it to build a trace map.";
 
     /// <summary>Gets or sets the command invoked by the empty-state action button.</summary>
     public ICommand? EmptyStateActionCommand { get; set; }

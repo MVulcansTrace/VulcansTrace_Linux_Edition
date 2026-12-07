@@ -267,7 +267,7 @@ public class TimelineViewModelTraceMapTests
 
         Assert.False(vm.HasLoadedAnalysis);
         Assert.Equal("No timeline yet", vm.EmptyStateHeadline);
-        Assert.Contains("click Analyze", vm.EmptyStateDescription);
+        Assert.Contains("into the Agent page", vm.EmptyStateDescription);
     }
 
     [AvaloniaFact]

@@ -236,7 +236,7 @@ public sealed class FindingsViewModel : ViewModelBase
     /// <summary>Gets the description shown when no findings are available.</summary>
     public string EmptyStateDescription => HasLoadedResults
         ? "The last run completed without displayable findings. Review warnings or parse errors, adjust filters, or try a higher intensity if you expected activity."
-        : "Paste a firewall log and click Analyze to detect port scans, floods, and other suspicious activity.";
+        : "Paste a firewall log into the Agent page and run it to detect port scans, floods, and other suspicious activity.";
 
     /// <summary>Gets or sets the search text for filtering findings.</summary>
     public string SearchText

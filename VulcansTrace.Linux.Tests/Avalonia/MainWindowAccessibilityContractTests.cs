@@ -306,7 +306,7 @@ public class MainWindowAccessibilityContractTests
             Attribute(element, "ActionAutomationId")?.Value
                 == "FindingsEmptyStateAnalyzeButton");
         Assert.Equal(
-            "Analyze logs from empty findings",
+            "Open Agent to analyze a log",
             Attribute(emptyAction, "ActionAutomationName")?.Value);
     }
 

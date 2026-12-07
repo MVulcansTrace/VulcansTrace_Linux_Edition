@@ -420,7 +420,7 @@
                                      ActionCommand="{Binding EmptyStateActionCommand}"
                                      ActionIcon="mdi-rocket-launch-outline"
                                      ActionAutomationId="FindingsEmptyStateAnalyzeButton"
-                                     ActionAutomationName="Analyze logs from empty findings"
+                                     ActionAutomationName="Open Agent to analyze a log"
                                      IsVisible="{Binding !HasItems}"/>
         </Grid>
 

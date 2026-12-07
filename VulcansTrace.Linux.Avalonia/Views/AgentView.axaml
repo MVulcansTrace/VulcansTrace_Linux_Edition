@@ -1015,12 +1015,15 @@
           <StackPanel Spacing="12" Margin="0,10,0,12">
             <Border Theme="{StaticResource VtInspectorSection}">
               <StackPanel Spacing="10">
-                <Grid ColumnDefinitions="*,Auto">
+                <!-- Heading above its status: side by side they did not fit the
+                     inspector's width and the heading was cut into the status. -->
+                <StackPanel Spacing="2">
                   <TextBlock Text="Audit Baseline" FontWeight="SemiBold"/>
-                  <TextBlock Grid.Column="1" Text="{Binding BaselineStatusText}"
+                  <TextBlock Text="{Binding BaselineStatusText}"
                              FontSize="{StaticResource VtFontSizeXs}"
-                             Foreground="{StaticResource VtTextMutedBrush}"/>
-                </Grid>
+                             Foreground="{StaticResource VtTextMutedBrush}"
+                             TextWrapping="Wrap"/>
+                </StackPanel>
                 <WrapPanel>
                   <Button Content="Set baseline" Command="{Binding SetBaselineCommand}"
                           Theme="{StaticResource VtSecondaryButton}" Margin="0,0,6,6"

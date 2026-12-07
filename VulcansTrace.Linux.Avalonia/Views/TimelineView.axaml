@@ -267,7 +267,7 @@
                                      ActionCommand="{Binding EmptyStateActionCommand}"
                                      ActionIcon="mdi-rocket-launch-outline"
                                      ActionAutomationId="TimelineEmptyStateAnalyzeButton"
-                                     ActionAutomationName="Run audit for timeline"/>
+                                     ActionAutomationName="Open Agent to analyze a log"/>
         </Grid>
     </ScrollViewer>
 </UserControl>

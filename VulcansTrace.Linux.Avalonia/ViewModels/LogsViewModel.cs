@@ -14,7 +14,7 @@ public sealed class LogsViewModel : ViewModelBase
 {
     private string _rawLog = string.Empty;
     private IReadOnlyList<SkippedLine> _skippedLines = Array.Empty<SkippedLine>();
-    private string _statusMessage = "No raw log available — paste a firewall log and analyze to populate this view.";
+    private string _statusMessage = "No raw log available — paste a firewall log into the Agent page and run it to populate this view.";
     private string _skippedLinesHeader = "Skipped lines (0)";
 
     /// <summary>Gets the raw log text that fed the last analysis (empty when none, e.g. an agent audit).</summary>
@@ -69,6 +69,6 @@ public sealed class LogsViewModel : ViewModelBase
         SkippedLinesHeader = $"Skipped lines ({SkippedLines.Count})";
         StatusMessage = HasRawLog
             ? $"Raw log: {RawLogLineCount} line{(RawLogLineCount == 1 ? string.Empty : "s")}; {SkippedLines.Count} skipped line{(SkippedLines.Count == 1 ? string.Empty : "s")}."
-            : "No raw log available — paste a firewall log and analyze to populate this view.";
+            : "No raw log available — paste a firewall log into the Agent page and run it to populate this view.";
     }
 }

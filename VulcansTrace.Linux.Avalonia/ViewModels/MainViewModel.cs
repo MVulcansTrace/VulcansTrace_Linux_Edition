@@ -589,6 +589,12 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
     public AsyncRelayCommand AnalyzeCommand { get; }
 
     /// <summary>
+    /// Gets the command that opens the Agent page, where a log is pasted and
+    /// run. The empty states of views with no log input of their own offer it.
+    /// </summary>
+    public RelayCommand OpenAgentCommand { get; }
+
+    /// <summary>
     /// Gets the hero primary command (UI v2 Phase 3): routes to Analyze or Chat
     /// based on <see cref="IsLogIntent"/>. The button label/icon flip with the
     /// intent — one box, one button, no hidden modes.
@@ -707,6 +713,8 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
                     SelectedNavigationItem = navItem;
                 }
             });
+        OpenAgentCommand = new RelayCommand(
+            _ => SelectedNavigationItem = NavigationItems[0]); // Agent tab
         ToggleSidebarCommand = new RelayCommand(
             _ =>
             {
@@ -837,8 +845,12 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         SystemHub.PropertyChanged += OnNavigationHubPropertyChanged;
 
         // Wire empty-state action commands
-        Findings.EmptyStateActionCommand = AnalyzeCommand;
-        Timeline.EmptyStateActionCommand = AnalyzeCommand;
+        // Findings and Timeline have nowhere to paste a log, so their empty
+        // states lead to the page that has, instead of a disabled Analyze.
+        Findings.EmptyStateActionCommand = OpenAgentCommand;
+        Findings.EmptyStateActionText = "Open Agent";
+        Timeline.EmptyStateActionCommand = OpenAgentCommand;
+        Timeline.EmptyStateActionText = "Open Agent";
         IncidentStory.EmptyStateActionCommand = AnalyzeCommand;
         RiskScorecard.EmptyStateActionCommand = AnalyzeCommand;
         RuleCoverage.EmptyStateActionCommand = AnalyzeCommand;

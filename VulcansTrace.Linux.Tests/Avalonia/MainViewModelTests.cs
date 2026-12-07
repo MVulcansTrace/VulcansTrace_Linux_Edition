@@ -105,6 +105,21 @@ public class MainViewModelTests : IAsyncLifetime
     }
 
     [AvaloniaFact]
+    public void EmptyStateAction_OnFindingsAndTimeline_OpensAgentPage()
+    {
+        _vm.SelectedNavigationItem = _vm.NavigationItems.First(i => i.Label == "Investigations");
+
+        Assert.Same(_vm.OpenAgentCommand, _vm.Findings.EmptyStateActionCommand);
+        Assert.Same(_vm.OpenAgentCommand, _vm.Timeline.EmptyStateActionCommand);
+        Assert.True(_vm.OpenAgentCommand.CanExecute(null));
+
+        _vm.OpenAgentCommand.Execute(null);
+
+        Assert.Equal("Agent", _vm.SelectedNavigationItem?.Label);
+        Assert.True(_vm.IsAgentHomeVisible);
+    }
+
+    [AvaloniaFact]
     public void ShowStatusBar_RemainsAvailableForMainAnalysisOnAgentPage()
     {
         Assert.True(_vm.IsAgentHomeVisible);

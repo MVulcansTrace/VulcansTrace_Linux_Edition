@@ -27,7 +27,13 @@
                     <Run Text="Passed: " Foreground="{StaticResource VtSuccessBrush}"/><Run Text="{Binding TotalPassed, Mode=OneWay}" FontWeight="Bold" Foreground="{StaticResource VtSuccessBrush}"/>
                 </TextBlock>
             </Border>
-            <Border Theme="{StaticResource VtKpiCard}" Background="{StaticResource VtDangerMutedBrush}" Padding="8,4" BorderBrush="{StaticResource VtDangerBrush}" BorderThickness="1">
+            <!-- Failed and Crashed take their alarm colours only when there is something to alarm about. -->
+            <Border Theme="{StaticResource VtKpiCard}" Padding="8,4" IsVisible="{Binding !TotalFailed}">
+                <TextBlock>
+                    <Run Text="Failed: " Foreground="{StaticResource VtTextMutedBrush}"/><Run Text="{Binding TotalFailed, Mode=OneWay}" FontWeight="Bold" Foreground="{StaticResource VtTextPrimaryBrush}"/>
+                </TextBlock>
+            </Border>
+            <Border Theme="{StaticResource VtKpiCard}" Background="{StaticResource VtDangerMutedBrush}" Padding="8,4" BorderBrush="{StaticResource VtDangerBrush}" BorderThickness="1" IsVisible="{Binding !!TotalFailed}">
                 <TextBlock>
                     <Run Text="Failed: " Foreground="{StaticResource VtTextPrimaryBrush}"/><Run Text="{Binding TotalFailed, Mode=OneWay}" FontWeight="Bold" Foreground="{StaticResource VtDangerBrush}"/>
                 </TextBlock>
@@ -37,7 +43,12 @@
                     <Run Text="Suppressed: " Foreground="{StaticResource VtTextMutedBrush}"/><Run Text="{Binding TotalSuppressed, Mode=OneWay}" FontWeight="Bold" Foreground="{StaticResource VtTextPrimaryBrush}"/>
                 </TextBlock>
             </Border>
-            <Border Theme="{StaticResource VtKpiCard}" Background="{StaticResource VtWarningMutedBrush}" Padding="8,4" BorderBrush="{StaticResource VtWarningBrush}" BorderThickness="1">
+            <Border Theme="{StaticResource VtKpiCard}" Padding="8,4" IsVisible="{Binding !TotalCrashed}">
+                <TextBlock>
+                    <Run Text="Crashed: " Foreground="{StaticResource VtTextMutedBrush}"/><Run Text="{Binding TotalCrashed, Mode=OneWay}" FontWeight="Bold" Foreground="{StaticResource VtTextPrimaryBrush}"/>
+                </TextBlock>
+            </Border>
+            <Border Theme="{StaticResource VtKpiCard}" Background="{StaticResource VtWarningMutedBrush}" Padding="8,4" BorderBrush="{StaticResource VtWarningBrush}" BorderThickness="1" IsVisible="{Binding !!TotalCrashed}">
                 <TextBlock>
                     <Run Text="Crashed: " Foreground="{StaticResource VtTextPrimaryBrush}"/><Run Text="{Binding TotalCrashed, Mode=OneWay}" FontWeight="Bold" Foreground="{StaticResource VtWarningBrush}"/>
                 </TextBlock>

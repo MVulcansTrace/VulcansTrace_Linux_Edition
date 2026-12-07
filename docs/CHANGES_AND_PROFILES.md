@@ -6,7 +6,19 @@ enable and the thresholds they use. It is intended as a concise portfolio
 reference and a technical verification checklist.
 
 
-Last updated: 2026-11-30
+Last updated: 2026-12-07
+
+### Four interface fixes from a full walk of the app
+
+- **Agent → Runs, Audit Baseline:** the heading sits on its own line above its
+  status. Side by side they did not fit the inspector and the heading ran into
+  the status text.
+- **Threat Intel:** the filter box is wide enough to show its placeholder in full.
+- **Rule Coverage:** "Failed" and "Crashed" take their alarm colours only when the
+  count is above zero.
+- **Findings and Timeline empty states:** the text names the Agent page, where a
+  log is pasted and run, and the button reads **Open Agent** and opens it. It was
+  a disabled **Analyze**. The Logs empty text names the Agent page too.
 
 ### Read a saved baseline in Findings
 

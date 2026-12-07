@@ -58,7 +58,7 @@
                        Foreground="{StaticResource VtTextSecondaryBrush}"/>
             <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                      PlaceholderText="Filter value, source, description..."
-                     Width="260"
+                     Width="320"
                      VerticalAlignment="Center"
                      AutomationProperties.AutomationId="ThreatIntelSearchTextBox"
                      AutomationProperties.Name="Search threat intelligence"/>
