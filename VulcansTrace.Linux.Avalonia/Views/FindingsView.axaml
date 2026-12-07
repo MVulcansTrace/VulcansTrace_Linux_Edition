@@ -5,14 +5,14 @@
              xmlns:i="https://github.com/projektanker/icons.avalonia"
              x:Class="VulcansTrace.Linux.Avalonia.Views.FindingsView"
              x:DataType="vm:FindingsViewModel"
-             Focusable="True"
-             ToolTip.Tip="Findings (Ctrl+P to pin/unpin selected)">
+             Focusable="True">
 
     <Design.DataContext>
         <vm:FindingsViewModel/>
     </Design.DataContext>
 
-    <Grid>
+  <Panel>
+    <Grid IsVisible="{Binding !IsViewingBaseline}" ToolTip.Tip="Findings (Ctrl+P to pin/unpin selected)">
         <Grid IsVisible="{Binding !IsDiscardConfirmOpen}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -475,4 +475,7 @@
             </StackPanel>
         </Border>
     </Grid>
+    <ContentControl Content="{Binding Baseline}" IsVisible="{Binding IsViewingBaseline}"
+                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+  </Panel>
 </UserControl>

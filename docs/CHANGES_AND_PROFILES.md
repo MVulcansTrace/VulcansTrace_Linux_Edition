@@ -6,7 +6,13 @@ enable and the thresholds they use. It is intended as a concise portfolio
 reference and a technical verification checklist.
 
 
-Last updated: 2026-09-08 (X11 main-loop CPU spin; see below)
+Last updated: 2026-11-30
+
+### Read a saved baseline in Findings
+
+**Agent → Runs → Open baseline in Findings** opens a read-only view of the active
+baseline for the current audit scope. Choose a title to inspect the saved finding;
+return to current findings without changing the live audit or starting a scan.
 
 ### X11 Main Loop — Dispatcher Clock Skew Spin (Avalonia 12.0.5)
 

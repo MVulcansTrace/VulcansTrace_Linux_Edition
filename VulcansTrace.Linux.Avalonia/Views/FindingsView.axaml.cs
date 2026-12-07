@@ -40,7 +40,7 @@ public partial class FindingsView : UserControl
 
     private void OnRootKeyDown(object? sender, KeyEventArgs e)
     {
-        if (DataContext is not FindingsViewModel vm)
+        if (DataContext is not FindingsViewModel vm || vm.IsViewingBaseline)
             return;
 
         // Ctrl+P (exactly) toggles pin/unpin on the currently selected finding.

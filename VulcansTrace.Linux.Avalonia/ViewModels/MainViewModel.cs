@@ -210,7 +210,10 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
     public bool ShowKpiStrip =>
         ReferenceEquals(_selectedContent, Agent) ||
-        ReferenceEquals(_selectedContent, InvestigationsHub);
+        (ReferenceEquals(_selectedContent, InvestigationsHub) && !IsReviewingBaseline);
+
+    private bool IsReviewingBaseline =>
+        ReferenceEquals(InvestigationsHub?.SelectedSection.Content, Findings) && Findings.IsViewingBaseline;
 
     /// <summary>
     /// Gets whether the shared status bar is needed. The Agent page supplies its own
@@ -395,7 +398,10 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         }
 
         if (ReferenceEquals(sender, SelectedContent))
+        {
+            OnPropertyChanged(nameof(ShowKpiStrip));
             RefreshAppState();
+        }
     }
 
     /// <summary>Gets or sets the bot intro text.</summary>
@@ -724,6 +730,11 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
         Agent = new AgentViewModel(agent, auditHistoryStore, _remediationPlanBuilder, remediationExecutor, sessionStore, threatIntelStore, dialogService, memoryStore, _pinnedMessageStore, _analystActionLogger)
         {
             SelectedFindingProvider = () => Findings.SelectedItem?.Finding,
+            RequestOpenBaselineFindings = baseline =>
+            {
+                SelectNavigationItem("Findings");
+                Findings.OpenBaseline(baseline.Name, baseline.GetSavedFindings());
+            },
             RequestExportAudit = () => Evidence.ExportEvidenceCommand.Execute(null),
             RequestExportRemediation = async markdown => await ExportRemediationPlanAsync(markdown),
             RequestExportSession = async markdown => await ExportSessionReportAsync(markdown),
@@ -1311,6 +1322,9 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
     private void SelectNavigationItem(string label)
     {
+        if (label == "Findings")
+            Findings.CloseBaseline();
+
         var item = NavigationItems.FirstOrDefault(i => i.Label == label);
         if (item != null)
         {
@@ -1674,6 +1688,8 @@ public sealed class MainViewModel : ViewModelBase, IDisposable
 
     private void OnFindingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(FindingsViewModel.IsViewingBaseline))
+            OnPropertyChanged(nameof(ShowKpiStrip));
         if (e.PropertyName == nameof(FindingsViewModel.SelectedItem))
         {
             Agent.ClearResultSelection();

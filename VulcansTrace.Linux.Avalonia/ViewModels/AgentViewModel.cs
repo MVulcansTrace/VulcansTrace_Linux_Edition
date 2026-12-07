@@ -10,6 +10,7 @@ using System.Windows.Input;
 using Avalonia.Threading;
 using VulcansTrace.Linux.Agent;
 using VulcansTrace.Linux.Agent.Actions;
+using VulcansTrace.Linux.Agent.Baselines;
 using VulcansTrace.Linux.Agent.Explanations;
 using VulcansTrace.Linux.Agent.Memory;
 using VulcansTrace.Linux.Agent.Messages;
@@ -298,6 +299,7 @@ public sealed class AgentViewModel : ViewModelBase, IDisposable
                 FirewallCommand.RaiseCanExecuteChanged();
                 PortsCommand.RaiseCanExecuteChanged();
                 ServicesCommand.RaiseCanExecuteChanged();
+                OpenBaselineInFindingsCommand.RaiseCanExecuteChanged();
                 ProcessRuntimeCommand.RaiseCanExecuteChanged();
                 ExplainSelectedCommand.RaiseCanExecuteChanged();
                 VerifySelectedCommand.RaiseCanExecuteChanged();
@@ -1019,6 +1021,12 @@ public sealed class AgentViewModel : ViewModelBase, IDisposable
     /// </summary>
     public Func<Finding?>? SelectedFindingProvider { get; set; }
 
+    /// <summary>Looks up the active saved snapshot for the current role without entering an agent conversation.</summary>
+    public Func<AgentIntent, BaselineEntry?>? FindActiveBaseline { get; set; }
+
+    /// <summary>Opens the saved snapshot in the Findings workspace.</summary>
+    public Action<BaselineEntry>? RequestOpenBaselineFindings { get; set; }
+
     /// <summary>Raised when an agent audit completes successfully.</summary>
     public event EventHandler<AgentResult>? AuditCompleted;
 
@@ -1072,6 +1080,9 @@ public sealed class AgentViewModel : ViewModelBase, IDisposable
 
     /// <summary>Gets the command to show the current baseline.</summary>
     public AsyncRelayCommand ShowBaselineCommand { get; }
+
+    /// <summary>Gets the command to inspect a saved baseline without starting a new audit.</summary>
+    public RelayCommand OpenBaselineInFindingsCommand { get; }
 
     /// <summary>Gets the command to open the searchable slash-command help popup.</summary>
     public RelayCommand OpenSlashHelpCommand { get; }
@@ -1378,6 +1389,10 @@ public sealed class AgentViewModel : ViewModelBase, IDisposable
             async _ => await ShowBaselineAsync(),
             _ => !_isBusy,
             ex => AddAgentMessage($"Error: {ex.Message}", true, isError: true));
+
+        OpenBaselineInFindingsCommand = new RelayCommand(
+            _ => OpenBaselineInFindings(),
+            _ => !_isBusy && FindActiveBaseline is not null && RequestOpenBaselineFindings is not null);
 
         OpenSlashHelpCommand = new RelayCommand(
             _ => OpenSlashHelp(),
@@ -2339,6 +2354,20 @@ public sealed class AgentViewModel : ViewModelBase, IDisposable
 
             Dispatcher.UIThread.Post(() => PresentFindings(result, showCapabilityReport: false, showPassedCount: false, showWarnings: false));
         });
+    }
+
+    private void OpenBaselineInFindings()
+    {
+        var intent = _resultState.LastAuditIntent;
+        var baseline = FindActiveBaseline?.Invoke(intent);
+        if (baseline is null)
+        {
+            BaselineStatusText = $"No saved baseline for {intent}.";
+            return;
+        }
+
+        BaselineStatusText = $"Baseline: {baseline.Name}";
+        RequestOpenBaselineFindings?.Invoke(baseline);
     }
 
     private async Task ShowLogDiffDemoAsync()

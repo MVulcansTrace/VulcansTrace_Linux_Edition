@@ -1,0 +1,151 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:VulcansTrace.Linux.Avalonia.ViewModels"
+             xmlns:core="using:VulcansTrace.Linux.Core"
+             xmlns:controls="using:VulcansTrace.Linux.Avalonia.Controls"
+             xmlns:i="https://github.com/projektanker/icons.avalonia"
+             x:Class="VulcansTrace.Linux.Avalonia.Views.BaselineFindingsView"
+             x:DataType="vm:BaselineFindingsViewModel">
+
+    <Grid RowDefinitions="Auto,*"
+          AutomationProperties.AutomationId="BaselineReviewRoot"
+          AutomationProperties.Name="Saved baseline review">
+
+        <!-- Header: saved-name label, read-only hint, and the exit control. -->
+        <Border Grid.Row="0" Theme="{StaticResource VtCard}" Padding="12" Margin="0,0,0,8">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <i:Icon Value="mdi-archive-outline"
+                            FontSize="{StaticResource VtIconSizeMd}"
+                            Foreground="{StaticResource VtTextSecondaryBrush}"
+                            VerticalAlignment="Center"/>
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{Binding Header}"
+                                   FontWeight="SemiBold"
+                                   FontSize="{StaticResource VtFontSizeMd}"
+                                   AutomationProperties.AutomationId="BaselineHeaderTitle"
+                                   AutomationProperties.Name="{Binding Header}"/>
+                        <TextBlock Text="Read-only review — open a title to inspect its details."
+                                   FontSize="{StaticResource VtFontSizeXs}"
+                                   Foreground="{StaticResource VtTextMutedBrush}"
+                                   AutomationProperties.AutomationId="BaselineReviewHint"
+                                   AutomationProperties.Name="Read-only baseline review hint"/>
+                    </StackPanel>
+                </StackPanel>
+                <Button Grid.Column="1"
+                        Theme="{StaticResource VtSecondaryButton}"
+                        Padding="10,6"
+                        VerticalAlignment="Center"
+                        ToolTip.Tip="Leave the saved baseline and return to the current findings"
+                        Command="{Binding CloseCommand}"
+                        AutomationProperties.AutomationId="BaselineBackButton"
+                        AutomationProperties.Name="Back to current findings">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <i:Icon Value="mdi-arrow-left" FontSize="{StaticResource VtIconSizeSm}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Back to current findings" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Empty baseline: say so explicitly; the header button above is the exit. -->
+        <controls:EmptyStateView Grid.Row="1"
+                                 IsVisible="{Binding !HasFindings}"
+                                 Icon="mdi-archive-outline"
+                                 Headline="No findings in this baseline"
+                                 Description="{Binding EmptyMessage}"
+                                 AutomationProperties.AutomationId="BaselineEmptyState"
+                                 AutomationProperties.Name="Saved baseline empty state"/>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,360" IsVisible="{Binding HasFindings}">
+            <!-- Saved titles: one native button per finding, exact name = ShortDescription.
+                 ListBox gives scrolling, virtualization, and arrow-key navigation; the
+                 buttons inside activate a title by mouse or Enter/Space. -->
+            <ListBox Grid.Column="0"
+                     ItemsSource="{Binding Findings}"
+                     SelectedItem="{Binding SelectedFinding, Mode=TwoWay}"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Focusable="True"
+                     AutomationProperties.AutomationId="BaselineFindingTitles"
+                     AutomationProperties.Name="Saved baseline finding titles">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="core:Finding">
+                        <Button HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Left"
+                                Padding="10,8"
+                                Margin="0,0,0,4"
+                                ToolTip.Tip="{Binding ShortDescription}"
+                                Command="{Binding $parent[ListBox].DataContext.SelectFindingCommand}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.AutomationId="BaselineFindingTitleButton"
+                                AutomationProperties.Name="{Binding ShortDescription}">
+                            <TextBlock Text="{Binding ShortDescription}" TextTrimming="CharacterEllipsis"/>
+                        </Button>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+
+            <!-- Details: only rendered while a finding is selected, so nothing stale remains. -->
+            <ScrollViewer Grid.Column="1"
+                          Margin="8,0,0,0"
+                          VerticalScrollBarVisibility="Auto">
+                <Grid RowDefinitions="*">
+                    <TextBlock Text="Select a finding from the list to view its details."
+                               IsVisible="{Binding !HasSelectedFinding}"
+                               TextWrapping="Wrap"
+                               TextAlignment="Center"
+                               VerticalAlignment="Center"
+                               Foreground="{StaticResource VtTextMutedBrush}"
+                               AutomationProperties.AutomationId="BaselineDetailHint"
+                               AutomationProperties.Name="Select a finding hint"/>
+                    <Border Theme="{StaticResource VtCard}"
+                            Padding="12"
+                            IsVisible="{Binding HasSelectedFinding}"
+                            AutomationProperties.AutomationId="BaselineDetailCard"
+                            AutomationProperties.Name="Selected baseline finding details">
+                        <StackPanel Spacing="8">
+                            <Border HorizontalAlignment="Left"
+                                    CornerRadius="4"
+                                    Padding="8,3"
+                                    Background="{Binding SelectedSeverity, Converter={StaticResource SeverityToBrushConverter}}"
+                                    AutomationProperties.AutomationId="BaselineSelectedSeverity"
+                                    AutomationProperties.Name="{Binding SelectedSeverity}">
+                                <TextBlock Text="{Binding SelectedSeverity}"
+                                           FontWeight="SemiBold"
+                                           FontSize="{StaticResource VtFontSizeSm}"
+                                           Foreground="{Binding SelectedSeverity, Converter={StaticResource SeverityToForegroundBrushConverter}}"/>
+                            </Border>
+                            <TextBlock Text="{Binding SelectedTitleDisplay}"
+                                       TextWrapping="Wrap"
+                                       FontWeight="SemiBold"
+                                       FontSize="{StaticResource VtFontSizeMd}"
+                                       AutomationProperties.AutomationId="BaselineSelectedTitle"
+                                       AutomationProperties.Name="{Binding SelectedTitleDisplay}"/>
+                            <TextBlock Text="{Binding SelectedRuleIdDisplay}"
+                                       TextWrapping="Wrap"
+                                       AutomationProperties.AutomationId="BaselineSelectedRuleId"
+                                       AutomationProperties.Name="{Binding SelectedRuleIdDisplay}"/>
+                            <TextBlock Text="{Binding SelectedCategoryDisplay}"
+                                       TextWrapping="Wrap"
+                                       AutomationProperties.AutomationId="BaselineSelectedCategory"
+                                       AutomationProperties.Name="{Binding SelectedCategoryDisplay}"/>
+                            <TextBlock Text="{Binding SelectedMetaDisplay}"
+                                       TextWrapping="Wrap"
+                                       FontSize="{StaticResource VtFontSizeSm}"
+                                       Foreground="{StaticResource VtTextMutedBrush}"
+                                       AutomationProperties.AutomationId="BaselineSelectedMeta"
+                                       AutomationProperties.Name="{Binding SelectedMetaDisplay}"/>
+                            <Separator/>
+                            <TextBlock Text="{Binding SelectedDetails}"
+                                       TextWrapping="Wrap"
+                                       Foreground="{StaticResource VtTextSecondaryBrush}"
+                                       AutomationProperties.AutomationId="BaselineSelectedDetails"
+                                       AutomationProperties.Name="{Binding SelectedDetails}"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

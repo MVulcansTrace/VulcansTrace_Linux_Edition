@@ -1034,6 +1034,10 @@
                           Theme="{StaticResource VtSecondaryButton}" Margin="0,0,6,6"
                           AutomationProperties.AutomationId="AgentShowBaselineButton"
                           AutomationProperties.Name="Show Agent audit baseline"/>
+                  <Button Content="Open baseline in Findings" Command="{Binding OpenBaselineInFindingsCommand}"
+                          Theme="{StaticResource VtSecondaryButton}" Margin="0,0,6,6"
+                          AutomationProperties.AutomationId="AgentOpenBaselineInFindingsButton"
+                          AutomationProperties.Name="Open baseline in Findings"/>
                 </WrapPanel>
               </StackPanel>
             </Border>

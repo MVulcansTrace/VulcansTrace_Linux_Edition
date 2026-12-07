@@ -185,24 +185,7 @@ internal sealed class BaselineDriftService
             {
                 Details = $"{f.Details}\n\n*(Part of baseline '{baseline.Name}' created {baseline.CreatedUtc:yyyy-MM-dd HH:mm} UTC.)*"
             }).ToList()
-            : baseline.SnapshotFindings.Select(sf => new Finding
-            {
-                Origin = FindingOrigin.AgentRule,
-                RuleId = sf.RuleId,
-                Category = string.IsNullOrEmpty(sf.Category) ? "Baseline" : sf.Category,
-                Severity = ParseSeverityString(sf.Severity),
-                Confidence = ParseConfidenceString(sf.Confidence),
-                EvidenceSignals = sf.EvidenceSignals,
-                SourceHost = _hostIdentity.SourceHost,
-                Target = sf.Target,
-                ShortDescription = sf.ShortDescription,
-                Details = $"Part of baseline '{baseline.Name}' created {baseline.CreatedUtc:yyyy-MM-dd HH:mm} UTC.",
-                TimeRangeStart = baseline.CreatedUtc,
-                TimeRangeEnd = baseline.CreatedUtc,
-                GroupedCount = sf.GroupedCount,
-                RepresentativeTargets = sf.RepresentativeTargets,
-                RiskDrivers = sf.RiskDrivers
-            }).ToList();
+            : baseline.GetSavedFindings(_hostIdentity.SourceHost);
 
         var parts = new List<string>
         {
@@ -310,8 +293,8 @@ internal sealed class BaselineDriftService
                     Origin = FindingOrigin.AgentRule,
                     RuleId = df.RuleId,
                     Category = "Drift",
-                    Severity = ParseSeverityString(df.Severity),
-                    Confidence = ParseConfidenceString(df.Confidence),
+                    Severity = BaselineEntry.ParseSeverity(df.Severity),
+                    Confidence = BaselineEntry.ParseConfidence(df.Confidence),
                     EvidenceSignals = df.EvidenceSignals,
                     SourceHost = _hostIdentity.SourceHost,
                     Target = df.Target,
@@ -375,24 +358,5 @@ internal sealed class BaselineDriftService
         LowCount = baseline.LowCount,
         InfoCount = baseline.InfoCount,
         SnapshotFindings = baseline.SnapshotFindings
-    };
-
-    private static Severity ParseSeverityString(string severity) => severity.ToLowerInvariant() switch
-    {
-        "info" => Severity.Info,
-        "low" => Severity.Low,
-        "medium" => Severity.Medium,
-        "high" => Severity.High,
-        "critical" => Severity.Critical,
-        _ => Severity.Info
-    };
-
-    private static DetectionConfidence ParseConfidenceString(string? confidence) => confidence?.ToLowerInvariant() switch
-    {
-        "low" => DetectionConfidence.Low,
-        "medium" => DetectionConfidence.Medium,
-        "high" => DetectionConfidence.High,
-        "confirmed" => DetectionConfidence.Confirmed,
-        _ => DetectionConfidence.Unknown
     };
 }

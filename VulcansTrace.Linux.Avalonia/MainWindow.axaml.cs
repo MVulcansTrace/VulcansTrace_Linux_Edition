@@ -38,6 +38,7 @@ public partial class MainWindow : Window
         _rootServices = services;
         var dialogService = new AvaloniaDialogService(this);
         var viewModel = new MainViewModel(services.Analyzer, services.EvidenceBuilder, dialogService, services.ProfileProvider, services.Agent, services.SuppressionStore, services.PinnedFindingStore, services.PinnedMessageStore, services.AuditHistoryStore, services.RemediationPlanBuilder, services.RemediationExecutor, services.TraceMapCorrelator, services.LiveStreamAnalyzer, services.PolicyStore, services.ScheduleStore, services.NotificationService, services.SessionStore, services.ThreatIntelStore, services.DoctorService, services.MemoryStore, services.NotificationSettingsStore, services.AnalystActionStore, services.AnalystActionLogger);
+        viewModel.Agent.FindActiveBaseline = services.BaselineStore.GetActive;
         viewModel.RuleCatalog.LoadCatalog(services.RuleCatalog);
         viewModel.Agent.ShowAuditDiffAction = diff =>
         {
@@ -116,6 +117,7 @@ public partial class MainWindow : Window
             try
             {
                 vm.Agent.SetAgent(newServices.Agent, newServices.SessionStore);
+                vm.Agent.FindActiveBaseline = newServices.BaselineStore.GetActive;
 
                 // AgentFactory rebuilds the policy store for the new agent's provider. The catalog
                 // editor must write to that same store instance or saved overrides would be invisible

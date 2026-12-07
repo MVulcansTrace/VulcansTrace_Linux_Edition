@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
@@ -40,6 +41,25 @@ public sealed class FindingsViewModel : ViewModelBase
     private ICommand? _suppressCommand;
     private ICommand? _resolveCommand;
     private ICommand? _verifyFindingCommand;
+    private BaselineFindingsViewModel? _baseline;
+
+    /// <summary>The historical review, independent of the current results, filters and selection.</summary>
+    public BaselineFindingsViewModel? Baseline
+    {
+        get => _baseline;
+        private set
+        {
+            if (SetField(ref _baseline, value))
+                OnPropertyChanged(nameof(IsViewingBaseline));
+        }
+    }
+
+    public bool IsViewingBaseline => Baseline is not null;
+
+    public void OpenBaseline(string name, IReadOnlyList<Finding> findings) =>
+        Baseline = new BaselineFindingsViewModel(name, findings, CloseBaseline);
+
+    public void CloseBaseline() => Baseline = null;
 
     /// <summary>Gets the collection of findings to display.</summary>
     public ObservableCollection<FindingItemViewModel> Items { get; } = new();
@@ -530,6 +550,7 @@ public sealed class FindingsViewModel : ViewModelBase
     /// <param name="result">The analysis result to load.</param>
     public void LoadResults(AnalysisResult result)
     {
+        CloseBaseline();
         // Clear previous data
         SelectedItem = null;
         Items.Clear();

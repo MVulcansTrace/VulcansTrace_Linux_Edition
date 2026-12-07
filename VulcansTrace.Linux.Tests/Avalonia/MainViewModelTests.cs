@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Reflection;
 using VulcansTrace.Linux.Agent;
 using VulcansTrace.Linux.Agent.Actions;
+using VulcansTrace.Linux.Agent.Baselines;
 using VulcansTrace.Linux.Agent.Explanations;
 using VulcansTrace.Linux.Agent.Findings;
 using VulcansTrace.Linux.Agent.Messages;
@@ -160,6 +161,75 @@ public class MainViewModelTests : IAsyncLifetime
         Assert.Contains(_vm.OperationsHub.Sections, section => section.Label == "Live Stream");
         Assert.Contains(_vm.SystemHub.Sections, section => section.Label == "Analyst Action Log");
         Assert.All(_vm.NavigationItems, item => Assert.False(string.IsNullOrWhiteSpace(item.AutomationId)));
+    }
+
+    [AvaloniaFact]
+    public void OpenBaselineInFindings_SelectsSavedRecordWithoutReplacingLiveSelectionOrHistory()
+    {
+        var current = CreateFinding("Current", "live-host");
+        _vm.Findings.AddFinding(current);
+        _vm.Findings.SearchText = "Current";
+        var liveRow = Assert.Single(_vm.Findings.FilteredItems);
+        _vm.Findings.SelectedItem = liveRow;
+
+        var first = CreateFinding("Saved", "saved-host") with { RuleId = "A-1" };
+        var second = first with { RuleId = "B-2", ShortDescription = "Another saved finding" };
+        var store = new InMemoryBaselineStore();
+        store.Save(new BaselineEntry
+        {
+            BaselineId = "saved", Name = "Earlier audit", Intent = AgentIntent.FullAudit,
+            IsActive = true, OriginalFindings = [first, second]
+        });
+        _vm.Agent.FindActiveBaseline = store.GetActive;
+        _vm.Agent.OpenBaselineInFindingsCommand.Execute(null);
+
+        Assert.Equal("Findings", _vm.InvestigationsHub.ActiveSectionLabel);
+        Assert.Same(_vm.InvestigationsHub, _vm.SelectedContent);
+        Assert.False(_vm.ShowKpiStrip);
+        var review = Assert.IsType<BaselineFindingsViewModel>(_vm.Findings.Baseline);
+        Assert.Equal("Earlier audit", review.Name);
+        Assert.Null(review.SelectedFinding);
+        review.SelectFindingCommand.Execute(review.Findings[1]);
+        Assert.Same(second, review.SelectedFinding);
+
+        _vm.Findings.AddFinding(CreateFinding("Incoming", "live-host"));
+        Assert.Equal(2, review.Findings.Count);
+        Assert.Null(_vm.Agent.LastResult);
+        Assert.Empty(_vm.Agent.History);
+        review.CloseCommand.Execute(null);
+        Assert.Null(_vm.Findings.Baseline);
+        Assert.True(_vm.ShowKpiStrip);
+        Assert.Equal(2, _vm.Findings.FindingsCount);
+        Assert.Equal("Current", _vm.Findings.SearchText);
+        Assert.Same(liveRow, _vm.Findings.SelectedItem);
+        Assert.Same(liveRow, Assert.Single(_vm.Findings.FilteredItems));
+    }
+
+    [AvaloniaFact]
+    public void OpenBaselineInFindings_DistinguishesMissingScopeFromEmptySavedScan()
+    {
+        var store = new InMemoryBaselineStore();
+        store.Save(new BaselineEntry
+        {
+            BaselineId = "ssh", Name = "SSH only", Intent = AgentIntent.SshCheck, IsActive = true
+        });
+        _vm.Agent.FindActiveBaseline = store.GetActive;
+        _vm.Agent.OpenBaselineInFindingsCommand.Execute(null);
+        Assert.True(_vm.IsAgentHomeVisible);
+        Assert.Contains("No saved baseline for FullAudit", _vm.Agent.BaselineStatusText);
+        Assert.Null(_vm.Findings.Baseline);
+
+        store.Save(new BaselineEntry
+        {
+            BaselineId = "clean", Name = "Clean full audit", Intent = AgentIntent.FullAudit, IsActive = true
+        });
+        _vm.Agent.OpenBaselineInFindingsCommand.Execute(null);
+        var review = Assert.IsType<BaselineFindingsViewModel>(_vm.Findings.Baseline);
+        Assert.Equal("Clean full audit", review.Name);
+        Assert.Empty(review.Findings);
+        _vm.KpiNavigateCommand.Execute("findings");
+        Assert.Null(_vm.Findings.Baseline);
+        Assert.True(_vm.ShowKpiStrip);
     }
 
     [AvaloniaFact]
