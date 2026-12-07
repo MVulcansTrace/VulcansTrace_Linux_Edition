@@ -500,5 +500,8 @@ VulcansTrace_Evidence.zip
 # Agent remediation sessions (operator-specific runtime state)
 remediation-sessions.json
 
+# Run output left by probes and test harnesses
+/state/
+
 # Keep app assets despite generic rules
 !VulcansTrace.Linux.Avalonia/Assets/*.png
