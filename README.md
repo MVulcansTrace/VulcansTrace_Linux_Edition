@@ -15,21 +15,21 @@ OFFLINE POLICY: the application does not send logs, telemetry, analytics, or fin
 
 ## Demo Preview
 
-**Full detection pipeline:** paste logs, analyze, trace the attack chain, get remediation steps.
+**Full detection pipeline:** paste a firewall log, analyze it, and trace the attack chain to a recommended response.
 
-![VulcansTrace hero demo: full detection pipeline with Timeline and Incident Story](portfolio-hero.gif)
+![VulcansTrace demo: choose a scan profile, analyze a firewall log, and open the Incident Story with the attack chain and recommended response](portfolio-hero.gif)
 
-**Analysis depth:** 9 findings across 6 threat categories, with Coverage, Compliance, and Risk scorecard.
+**Analysis depth:** 9 findings across 6 threat categories, laid out on the Trace Map timeline and graded with a severity-weighted risk score.
 
-![VulcansTrace dashboard demo: findings, coverage, compliance, and risk grade](portfolio-dashboard.gif)
+![VulcansTrace demo: the findings table, the Trace Map timeline, and the risk score broken down by category](portfolio-dashboard.gif)
 
-**Full control:** tunable detection thresholds for every detector, plus Live Stream for real-time monitoring.
+**Full control:** Live Stream for real-time monitoring, plus 102 detection rules mapped to MITRE ATT&CK and searchable in one box.
 
-![VulcansTrace advanced config demo: threshold tuning and live stream](portfolio-advanced.gif)
+![VulcansTrace demo: findings arriving in Live Stream, then 102 detection rules filtered to the 14 SSH rules](portfolio-advanced.gif)
 
-**AI-powered investigation:** Security Agent with audit categories, remediation exports, and interactive analysis.
+**AI-powered investigation:** the Security Agent drafts a remediation plan with impact preview and rollback, explains critical findings on request, and shows each finding's evidence.
 
-![VulcansTrace Security Agent demo: AI-powered investigation and remediation](portfolio-agent.gif)
+![VulcansTrace demo: the Security Agent's remediation plan, a plain-English explanation of the critical findings, and the finding inspector](portfolio-agent.gif)
 
 ## Contents
 
